@@ -1,0 +1,142 @@
+FATIGUE & HEAT RISK DEMO: FEATURES ADDED
+
+
+PREDICTION AND EXPLANATION (THE DECK'S STORY)
+
+1. Forecast panel [#1]
+   Projected heart rate and the chance of crossing the ceiling at +15, +30 and
+   +60 min, rated Low, Elevated or High. A dotted projected line with an
+   uncertainty band also appears on the heart-rate chart. Labelled as a
+   stand-in for the LSTM/TCN.
+
+2. Early-warning message [#1]
+   Says when a crossing is likely within 60 min and why,
+   e.g. "a 47 °C hot pocket within 3 m".
+
+3. Conventional vs this system [#3]
+   Two cards side by side. One shows when a normal threshold alert would fire,
+   the other when this system warned and how many minutes earlier. Below them
+   are clickable chips for every crossing in the shift.
+
+4. Cause breakdown [#2]
+   Heat, Exertion and Fatigue bars with percentages that change as you scrub.
+   The main driver is marked. Labelled as a stand-in for SHAP.
+
+5. Specific recommendations [#4]
+   Each one names the estimated WBGT, the ACGIH work/rest band
+   (e.g. "45 min work / 15 min rest"), the cause and the nearest machine, plus
+   hydration advice. The wording changes for Safe, Fatigued and Critical.
+
+6. "Why did this change?" [#16]
+   Explains each status change, e.g. "HR rose 141 -> 154 bpm and reached the
+   150 bpm ceiling; local air 42.2 -> 43.2 °C". When nothing changed, it shows
+   the last change.
+
+
+RULES AND DATA HONESTY
+
+7. "Sustained" defined [#5]
+   Critical = 2 consecutive 15-minute readings at or above the ceiling.
+   Stated in the citation.
+
+8. Recovery hold [#8]
+   An alert clears only after 2 readings below the ceiling, so it doesn't flip
+   back and forth. A separate "Rule" row still shows the raw per-reading result.
+
+9. Case summaries [#9]
+   Each case button shows how many readings it has and how many are fatigued
+   or critical. A note under the timeline explains each case.
+
+10. Skin-temperature note [#10]
+    Says the 38.5 °C limit isn't used, because skin temperature only reaches
+    about 36.5 °C in this data.
+
+11. Personal baseline panel [#6]
+    - The worker's ceiling against a 140 bpm population preset, with a live
+      heart-rate marker
+    - The worker's typical early-shift heart rate and headroom
+    - How many at-risk readings the preset would miss or over-flag
+
+12. Cross-shift memory [#6]
+    Bars comparing a rested worker's starting strain with this worker's,
+    showing how fatigue debt adds to it.
+
+
+MAP
+
+13. Fixed colour scales [#7]
+    28-45 °C and 20-70% RH, the same for every case.
+
+14. Symbol legend and machine labels [#11]
+    A key for machines, the worker's own station, WBGT sensors, walls, the
+    worker and the 3 m forecast range. Labels are placed so they don't overlap.
+
+15. Hover tooltip [#14]
+    Temperature, humidity, estimated WBGT and position under the cursor, plus
+    the machine or sensor name if one is nearby.
+
+16. Hot-pocket marker
+    During a forecast warning, the map circles the hot spot that's driving it.
+
+
+TIMELINE, CHART AND CONTROLS
+
+17. Three-row timeline [#12]
+    - Three rows: Alert, Rule and Forecast
+    - Click any segment to jump to it
+    - A marker for the current position and hour ticks
+    - ▼ for a conventional alert and ◆ for when this system warned
+    - A full legend
+
+18. Heart-rate chart [#13]
+    - Heart rate over time against the personal ceiling and the preset
+    - Tier markers and shaded warning periods
+    - Hover details, and click to jump to a reading
+
+19. Playback [#15]
+    Restart, step back and forward, speed (0.5x to 4x), and play restarts
+    cleanly from the end. Keyboard: Space, Left, Right, Home, End.
+
+
+LAYOUT AND POLISH
+
+20. Shorter header and data badge [#17]
+    A collapsible "About this demo" section, plus a small
+    "Synthetic data · seed N" badge that stays on screen.
+
+21. Light/dark toggle [#18]
+    Fixes borders and labels that disappeared on white backgrounds.
+
+22. CSS clean-up [#19]
+    Removed the stray styles that could clip content on phones. On phones, the
+    risk card now appears near the top.
+
+23. Accessibility [#20]
+    Screen-reader labels on the map and chart, proper button states, and icons
+    (✓ ▲ ✖) and patterns so tiers don't rely on colour alone.
+
+24. Sharp map on high-resolution screens [#21]
+
+25. Smaller file [#22]
+    195 KB -> 123 KB; the data itself is 75% smaller.
+
+26. Faster redraws [#23]
+    The heat map is drawn once and reused, and only the worker layer redraws
+    each step.
+
+27. Seed note [#24]
+    Explains that the same seed always gives the same data. A "regenerate with
+    new seed" button wasn't possible because the Python generator isn't bundled.
+
+
+THINGS TO CHECK BEFORE PRESENTING
+
+- The forecast is a stand-in, not the LSTM/TCN. Case 3 warned 15, 45 and 75 min
+  before three of its four crossings (the fourth is at the first reading), with
+  7 warnings not followed by a crossing within 60 min. Case 2 got no advance
+  warning (a single-reading jump). Case 1 had no warnings, which is correct.
+- The 140 bpm population preset (180 - 40) is an assumption. Replace it if you
+  have a real device default.
+- WBGT is estimated from air temperature and humidity only, so it likely reads
+  low next to hot machines. The light/moderate/heavy workload split of the
+  effort index is also an assumption.

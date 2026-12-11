@@ -1,0 +1,145 @@
+{
+ "threshold": 0.275,
+ "valF1": 0.651,
+ "data": {
+  "trainShifts": 4000,
+  "trainReadings": 144494,
+  "valShifts": 600,
+  "testShifts": 600,
+  "testReadings": 21602
+ },
+ "test": {
+  "regression": {
+   "+15": {
+    "mae": 4.88,
+    "persistence": 5.52,
+    "cov1sigma": 0.709
+   },
+   "+30": {
+    "mae": 5.94,
+    "persistence": 6.77,
+    "cov1sigma": 0.713
+   },
+   "+60": {
+    "mae": 7.03,
+    "persistence": 8.35,
+    "cov1sigma": 0.705
+   }
+  },
+  "tcn": {
+   "precision": 0.5481686672822407,
+   "recall": 0.7604611443210931,
+   "episodes": 916,
+   "warnedFrac": 0.888646288209607,
+   "medianLead": 30,
+   "meanLead": 30.95823095823096,
+   "auc": 0.9117594907714508
+  },
+  "heuristic": {
+   "precision": 0.6080843585237259,
+   "recall": 0.44321093082835183,
+   "episodes": 916,
+   "warnedFrac": 0.5971615720524017,
+   "medianLead": 15,
+   "meanLead": 22.595978062157222,
+   "auc": 0.8706624392939633
+  }
+ },
+ "orig": {
+  "regression": {
+   "+15": {
+    "mae": 4.12,
+    "persistence": 4.72,
+    "cov1sigma": 0.755
+   },
+   "+30": {
+    "mae": 5.19,
+    "persistence": 5.84,
+    "cov1sigma": 0.716
+   },
+   "+60": {
+    "mae": 6.29,
+    "persistence": 8.5,
+    "cov1sigma": 0.719
+   }
+  },
+  "tcn": {
+   "precision": 0.5,
+   "recall": 0.6923076923076923,
+   "episodes": 4,
+   "warnedFrac": 0.75,
+   "medianLead": 60,
+   "meanLead": 45,
+   "auc": 0.8846153846153846
+  },
+  "heuristic": {
+   "precision": 0.5333333333333333,
+   "recall": 0.6153846153846154,
+   "episodes": 4,
+   "warnedFrac": 0.75,
+   "medianLead": 45,
+   "meanLead": 40,
+   "auc": 0.9065934065934066
+  }
+ },
+ "causeModel": {
+  "testMAE": 4.31,
+  "testR2": 0.88,
+  "testReadings": 21602
+ },
+ "cause": {
+  "agreeWithPipeline": "90/101",
+  "confusion": {
+   "e>e": 52,
+   "f>e": 3,
+   "f>f": 27,
+   "h>h": 11,
+   "f>h": 5,
+   "e>h": 3
+  }
+ },
+ "origEpisodes": [
+  {
+   "case": "safe",
+   "crossings": [],
+   "falseWarnReadings": 0
+  },
+  {
+   "case": "fatigued",
+   "crossings": [
+    {
+     "at": 90,
+     "lead": 0,
+     "pPrev": 0.16
+    }
+   ],
+   "falseWarnReadings": 0
+  },
+  {
+   "case": "critical",
+   "crossings": [
+    {
+     "at": 0,
+     "lead": null,
+     "pPrev": null
+    },
+    {
+     "at": 105,
+     "lead": 15,
+     "pPrev": 0.82
+    },
+    {
+     "at": 315,
+     "lead": 60,
+     "pPrev": 0.95
+    },
+    {
+     "at": 435,
+     "lead": 60,
+     "pPrev": 0.82
+    }
+   ],
+   "falseWarnReadings": 10
+  }
+ ]
+}

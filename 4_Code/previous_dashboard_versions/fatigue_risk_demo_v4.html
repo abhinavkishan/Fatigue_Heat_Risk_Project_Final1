@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fatigue & Heat Risk Demo</title>
+<style>
+  :root{
+    --bg:#0d1420; --panel:#141d2e; --panel-2:#1a2438; --line:#2b3750; --line-soft:#1e283c;
+    --ink:#eef1f6; --ink-dim:#a3b0c5; --ink-faint:#7d8aa1;
+    --accent:#7b8cff; --accent-ink:#fff;
+    --safe:#4caf7d; --warn:#e7a33e; --crit:#e2554a;
+    --safe-ink:#6fd6a0; --warn-ink:#f2bd62; --crit-ink:#ff8278;
+    --safe-bg:rgba(76,175,125,.12); --warn-bg:rgba(231,163,62,.13); --crit-bg:rgba(226,85,74,.14);
+    --track:rgba(255,255,255,.10); --grid:rgba(255,255,255,.08); --axis:rgba(255,255,255,.22);
+    --fc-band:rgba(123,140,255,.22); --warnshade:rgba(231,163,62,.17);
+    --shadow:0 1px 2px rgba(0,0,0,.3);
+    color-scheme:dark;
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#f3f5f9; --panel:#ffffff; --panel-2:#f6f8fc; --line:#d9dfea; --line-soft:#eef1f7;
+      --ink:#1a2231; --ink-dim:#4f5b70; --ink-faint:#6b778c;
+      --accent:#4053d6; --accent-ink:#fff;
+      --safe-ink:#1d7a4c; --warn-ink:#9a5a00; --crit-ink:#b8322a;
+      --safe-bg:rgba(76,175,125,.12); --warn-bg:rgba(231,163,62,.16); --crit-bg:rgba(226,85,74,.11);
+      --track:rgba(15,25,45,.10); --grid:rgba(15,25,45,.08); --axis:rgba(15,25,45,.28);
+      --fc-band:rgba(64,83,214,.14); --warnshade:rgba(231,163,62,.16);
+      --shadow:0 1px 2px rgba(20,30,50,.08);
+      color-scheme:light;
+    }
+  }
+  :root[data-theme="light"]{
+    --bg:#f3f5f9; --panel:#ffffff; --panel-2:#f6f8fc; --line:#d9dfea; --line-soft:#eef1f7;
+    --ink:#1a2231; --ink-dim:#4f5b70; --ink-faint:#6b778c;
+    --accent:#4053d6; --accent-ink:#fff;
+    --safe-ink:#1d7a4c; --warn-ink:#9a5a00; --crit-ink:#b8322a;
+    --safe-bg:rgba(76,175,125,.12); --warn-bg:rgba(231,163,62,.16); --crit-bg:rgba(226,85,74,.11);
+    --track:rgba(15,25,45,.10); --grid:rgba(15,25,45,.08); --axis:rgba(15,25,45,.28);
+    --fc-band:rgba(64,83,214,.14); --warnshade:rgba(231,163,62,.16);
+    --shadow:0 1px 2px rgba(20,30,50,.08);
+    color-scheme:light;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0; min-height:100%;}
+  body{background:var(--bg); color:var(--ink); font-family:'Segoe UI',system-ui,-apple-system,sans-serif; font-size:14px; line-height:1.45;
+       padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);}
+  button,select,input{font:inherit;}
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px;}
+  .wrap{max-width:1240px; margin:0 auto; padding:18px 16px 64px;}
+
+  .top{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:10px;}
+  h1{font-size:22px; margin:0 0 4px; line-height:1.25;}
+  .sub{color:var(--ink-dim); font-size:13.5px; margin:0;}
+  .icon-btn{border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:999px; padding:5px 12px; font-size:12.5px; cursor:pointer; white-space:nowrap;}
+  .about{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 12px; margin:6px 0 14px; font-size:13px;}
+  .about summary{cursor:pointer; color:var(--ink-dim); font-weight:600;}
+  .about ul{margin:8px 0 2px; padding-left:18px; color:var(--ink-dim);}
+  .about li{margin:4px 0;}
+  .about b{color:var(--ink);}
+
+  .caseselect{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:16px;}
+  @media (max-width:760px){ .caseselect{grid-template-columns:1fr;} }
+  .caseselect button{padding:10px 12px; border-radius:10px; border:1.5px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; text-align:left; box-shadow:var(--shadow);}
+  .caseselect button[aria-pressed="true"]{border-color:var(--accent); background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 14%, transparent), transparent);}
+  .caseselect .t1{font-size:11px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:.4px;}
+  .caseselect .t2{font-size:15px; font-weight:700; margin-top:2px;}
+  .caseselect .t3{font-size:11.5px; color:var(--ink-dim); margin-top:3px;}
+
+  .grid{display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:16px; align-items:start;}
+  @media (max-width:960px){
+    .grid{grid-template-columns:minmax(0,1fr);}
+    .grid > .col{display:contents;}
+    #p-floor{order:1;} #riskcard{order:2;} #p-fc{order:3;} #p-chart{order:4;} #p-attr{order:5;} #p-vitals{order:6;} #p-base{order:7;}
+  }
+  .col{display:flex; flex-direction:column; gap:16px; min-width:0;}
+  .panel{background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; box-shadow:var(--shadow); min-width:0;}
+  .panel h2{font-size:12.5px; margin:0; color:var(--ink-dim); font-weight:700; letter-spacing:.5px; text-transform:uppercase;}
+  .panel-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; flex-wrap:wrap;}
+  .note{font-size:12px; color:var(--ink-dim); margin:8px 0 0; line-height:1.5;}
+  .note.small{font-size:11.5px; color:var(--ink-faint);}
+
+  .seg{display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden;}
+  .seg button{border:0; background:var(--line-soft); color:var(--ink); padding:6px 12px; font-size:12.5px; cursor:pointer;}
+  .seg button+button{border-left:1px solid var(--line);}
+  .seg button[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink);}
+
+  .canvas-wrap{position:relative;}
+  canvas#floor{width:100%; aspect-ratio:40/25; display:block; border-radius:8px; background:var(--panel-2); touch-action:none; cursor:crosshair;}
+  .tip{position:absolute; pointer-events:none; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:6px 9px; font-size:12px; line-height:1.4; box-shadow:0 4px 14px rgba(0,0,0,.25); white-space:nowrap; z-index:5;}
+  .tip b{font-weight:700;}
+  .scale{margin-top:8px;}
+  .scale-row{display:flex; align-items:center; gap:10px; font-size:11.5px; color:var(--ink-dim);}
+  .scale-bar{flex:1; height:10px; border-radius:5px;}
+  .scale-ticks{position:relative; height:14px; margin-left:calc(var(--sl, 0px)); font-size:10.5px; color:var(--ink-faint);}
+  .scale-ticks span{position:absolute; transform:translateX(-50%); top:1px;}
+  .sym-legend{display:flex; flex-wrap:wrap; gap:6px 14px; list-style:none; padding:0; margin:8px 0 0; font-size:11.5px; color:var(--ink-dim);}
+  .sym-legend li{display:flex; align-items:center; gap:5px;}
+  .sym-legend svg{flex-shrink:0;}
+
+  .controls{display:flex; align-items:center; gap:8px; margin-top:12px; flex-wrap:wrap;}
+  .controls .cbtn{width:36px; height:36px; border-radius:50%; border:1px solid var(--line); background:var(--line-soft); color:var(--ink); font-size:15px; cursor:pointer; flex-shrink:0; display:grid; place-items:center; padding:0;}
+  .controls .cbtn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink);}
+  input[type=range]{flex:1 1 160px; min-width:120px; accent-color:var(--accent);}
+  .tlabel{font-size:12.5px; color:var(--ink); min-width:92px; text-align:right; font-variant-numeric:tabular-nums;}
+  .speed{font-size:12px; color:var(--ink-dim); display:flex; align-items:center; gap:4px;}
+  .speed select{background:var(--line-soft); color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:3px 4px;}
+  .kbd{font-size:11px; color:var(--ink-faint); margin-top:4px;}
+  kbd{font-family:inherit; font-size:10.5px; border:1px solid var(--line); border-bottom-width:2px; border-radius:4px; padding:0 4px; background:var(--line-soft);}
+
+  .tl-wrap{position:relative; margin-top:14px; padding-left:62px;}
+  .tl-events{position:relative; height:16px;}
+  .tl-events .ev{position:absolute; transform:translateX(-50%); font-size:11px; line-height:16px; cursor:pointer; border:0; background:none; padding:0; color:var(--ink);}
+  .tl-events .ev.conv{color:var(--crit-ink);}
+  .tl-events .ev.warned{color:var(--warn-ink);}
+  .tl-row{position:relative; display:flex; align-items:center;}
+  .tl-row + .tl-row{margin-top:3px;}
+  .tl-lab{position:absolute; left:-62px; width:56px; font-size:10.5px; color:var(--ink-dim); text-align:right;}
+  .tl{display:flex; flex:1; height:18px; border-radius:4px; overflow:hidden; cursor:pointer; background:var(--line-soft); gap:1px;}
+  .tl.thin{height:9px;}
+  .tl > div{flex:1; height:100%; min-width:0;}
+  .t-safe{background:var(--safe);}
+  .t-fatigued{background:var(--warn) repeating-linear-gradient(45deg, rgba(0,0,0,.0) 0 3px, rgba(0,0,0,.28) 3px 5px);}
+  .t-critical{background:repeating-linear-gradient(-45deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.35) 2px 4px), var(--crit) repeating-linear-gradient(45deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,.35) 2px 4px);}
+  .t-hold{box-shadow:inset 0 0 0 2px var(--panel); opacity:.75;}
+  .t-fc{background:var(--warn) repeating-linear-gradient(90deg, rgba(0,0,0,0) 0 4px, rgba(0,0,0,.25) 4px 6px);}
+  .t-none{background:transparent;}
+  .tl-cursor{position:absolute; top:12px; bottom:14px; width:2px; margin-left:-1px; background:var(--ink); border-radius:1px; pointer-events:none; box-shadow:0 0 0 1px var(--panel);}
+  .tl-ticks{position:relative; height:14px; margin-top:3px; font-size:10.5px; color:var(--ink-faint);}
+  .tl-ticks span{position:absolute; transform:translateX(-50%);}
+  .tl-ticks span::before{content:''; position:absolute; left:50%; top:-3px; width:1px; height:3px; background:var(--axis);}
+  .tier-legend{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:11.5px; color:var(--ink-dim); margin-top:8px;}
+  .tier-legend span{display:inline-flex; align-items:center; gap:5px;}
+  .sw{display:inline-block; width:16px; height:10px; border-radius:2px;}
+
+  .chart-wrap{position:relative;}
+  #hrchart{display:block; width:100%; height:270px; overflow:visible;}
+  #hrchart text{font-family:inherit;}
+  .chart-legend{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:11.5px; color:var(--ink-dim); margin-top:6px;}
+  .chart-legend span{display:inline-flex; align-items:center; gap:5px;}
+
+  .risk-card{border-width:1.5px;}
+  .risk-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;}
+  .worker-id{font-size:12px; color:var(--ink-dim);}
+  .risk-label{display:flex; align-items:center; gap:10px; font-size:20px; font-weight:800; margin-top:8px; line-height:1.2;}
+  .ticon{display:grid; place-items:center; width:30px; height:30px; border-radius:50%; font-size:16px; font-weight:900; color:#111; flex-shrink:0;}
+  .risk-sub{font-size:13px; margin-top:6px; color:var(--ink);}
+  .why{font-size:12.5px; margin-top:10px; padding:8px 10px; border-radius:8px; background:var(--panel-2); border:1px solid var(--line); line-height:1.5;}
+  .why b{display:block; font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--ink-dim); margin-bottom:2px;}
+  .why.flash{animation:flash 1.2s ease-out;}
+  @keyframes flash{from{border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);} to{}}
+  @media (prefers-reduced-motion: reduce){ .why.flash{animation:none;} }
+  .risk-ceiling{font-size:12.5px; margin-top:12px; padding-top:10px; border-top:1px dashed var(--line);}
+  .ceilbar{position:relative; height:12px; border-radius:6px; background:var(--track); margin-top:6px;}
+  .ceilbar-fill{height:100%; border-radius:6px; max-width:100%;}
+  .ceilbar .mark{position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--ink); border-radius:1px;}
+  .ceil-scale{display:flex; justify-content:space-between; font-size:10.5px; color:var(--ink-faint); margin-top:3px;}
+  .risk-action{font-size:13px; margin-top:12px; padding-top:10px; border-top:1px dashed var(--line); line-height:1.55;}
+  .risk-action h3, .subh{font-size:11px; text-transform:uppercase; letter-spacing:.4px; color:var(--ink-dim); margin:0 0 4px; font-weight:700;}
+  .risk-action ul{margin:4px 0 0; padding-left:18px;}
+  .risk-action li{margin:3px 0;}
+  .ra-meta{font-size:11px; color:var(--ink-faint); margin-top:6px;}
+  .cite{font-size:11px; color:var(--ink-dim); margin-top:10px; line-height:1.5; padding-top:8px; border-top:1px dashed var(--line);}
+  .cite b{color:var(--ink);}
+
+  .fc-strip{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px;}
+  .fc-cell{border-radius:8px; padding:8px 10px; border:1px solid var(--line); background:var(--panel-2);}
+  .fc-cell .h{font-size:11px; color:var(--ink-dim);}
+  .fc-cell .v{font-size:17px; font-weight:700; margin-top:1px; font-variant-numeric:tabular-nums;}
+  .fc-cell .p{font-size:11.5px; margin-top:2px; display:flex; align-items:center; gap:4px;}
+  .fc-cell .pbar{height:5px; border-radius:3px; background:var(--track); margin-top:5px; overflow:hidden;}
+  .fc-cell .pbar div{height:100%; border-radius:3px;}
+  .fc-msg{font-size:12.5px; margin-top:10px; padding:8px 10px; border-radius:8px; border:1px solid var(--line); line-height:1.5;}
+  .rvp{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;}
+  .rvp > div{border-radius:8px; padding:8px 10px; border:1px solid var(--line); background:var(--panel-2); font-size:12.5px; line-height:1.45;}
+  .rvp .k{font-size:10.5px; text-transform:uppercase; letter-spacing:.4px; color:var(--ink-dim); font-weight:700;}
+  .rvp .big{font-size:16px; font-weight:800; margin:2px 0;}
+  .episodes{font-size:12px; color:var(--ink-dim); margin-top:8px; line-height:1.6;}
+  .episodes button{border:1px solid var(--line); background:var(--line-soft); color:var(--ink); border-radius:999px; padding:1px 8px; font-size:11.5px; cursor:pointer; margin:2px 2px 2px 0;}
+
+  .attr-row{display:grid; grid-template-columns:78px 1fr 44px; align-items:center; gap:8px; margin:7px 0; font-size:12.5px;}
+  .attr-bar{height:12px; border-radius:6px; background:var(--track); overflow:hidden;}
+  .attr-bar div{height:100%; border-radius:6px; background:var(--accent); transition:width .25s;}
+  .attr-row.top .attr-bar div{background:var(--accent);}
+  .attr-row:not(.top) .attr-bar div{background:color-mix(in srgb, var(--accent) 45%, var(--track));}
+  .attr-row .pct{text-align:right; font-variant-numeric:tabular-nums;}
+  .attr-row.top .lab{font-weight:700;}
+  @media (prefers-reduced-motion: reduce){ .attr-bar div{transition:none;} }
+
+  .vitals{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .vitals + .vitals{margin-top:8px;}
+  .vital{background:var(--panel-2); border:1px solid var(--line-soft); border-radius:8px; padding:8px 10px; min-width:0;}
+  .vital .k{font-size:10.5px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:.3px;}
+  .vital .v{font-size:18px; font-weight:700; margin-top:1px; font-variant-numeric:tabular-nums;}
+  .vital .s{font-size:10.5px; color:var(--ink-faint); margin-top:1px;}
+
+  .base-scale{position:relative; height:44px; margin:6px 0 2px;}
+  .base-scale .track{position:absolute; left:0; right:0; top:18px; height:8px; border-radius:4px; background:var(--track);}
+  .base-scale .mk{position:absolute; top:10px; height:24px; width:2px; margin-left:-1px;}
+  .base-scale .mk span{position:absolute; white-space:nowrap; font-size:10.5px; transform:translateX(-50%); left:1px;}
+  .base-scale .mk.personal{background:var(--crit);}
+  .base-scale .mk.personal span{top:-12px; color:var(--crit-ink); font-weight:700;}
+  .base-scale .mk.preset{background:var(--ink-faint);}
+  .base-scale .mk.preset span{top:24px; color:var(--ink-dim);}
+  .base-scale .hrdot{position:absolute; top:14px; width:16px; height:16px; margin-left:-8px; border-radius:50%; background:var(--accent); border:2px solid var(--panel);}
+  .base-scale .hrdot span{position:absolute; top:16px; left:50%; transform:translateX(-50%); font-size:10.5px; color:var(--ink); white-space:nowrap;}
+  .kv{display:grid; grid-template-columns:1fr auto; gap:3px 10px; font-size:12.5px; margin-top:8px;}
+  .kv .r{text-align:right; font-weight:600; font-variant-numeric:tabular-nums;}
+  .stack{display:flex; height:12px; border-radius:6px; overflow:hidden; background:var(--track); gap:2px;}
+  .stack .a{background:var(--accent);}
+  .stack .c{background:color-mix(in srgb, var(--warn) 85%, var(--panel));}
+  .stack-row{display:grid; grid-template-columns:96px 1fr 56px; gap:8px; align-items:center; font-size:12px; margin:5px 0;}
+  .stack-row .r{text-align:right; font-variant-numeric:tabular-nums;}
+  .bars{display:flex; gap:4px; align-items:flex-end; height:64px; margin-top:18px;}
+  .bars .bar{flex:1; border-radius:4px 4px 0 0; position:relative; min-height:4px; background:var(--accent);}
+  .bars .bar.long{background:var(--crit);}
+  .bars .bar span{position:absolute; top:-15px; left:0; right:0; text-align:center; font-size:10px; color:var(--ink-dim);}
+  .daylabels{display:flex; gap:4px; margin-top:3px;}
+  .daylabels div{flex:1; text-align:center; font-size:10px; color:var(--ink-dim);}
+  .badge{display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:700; background:var(--warn-bg); color:var(--warn-ink); border:1px solid color-mix(in srgb, var(--warn) 50%, transparent); text-transform:none; letter-spacing:0;}
+
+  .data-chip{position:fixed; left:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); z-index:20; border:1px solid var(--line); background:var(--panel); color:var(--ink-dim); border-radius:999px; padding:5px 11px; font-size:11.5px; cursor:pointer; box-shadow:0 2px 10px rgba(0,0,0,.25);}
+  .data-chip b{color:var(--ink);}
+  .sr-only{position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;}
+  @media (forced-colors: active){ .tl > div{forced-color-adjust:none;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Fatigue &amp; Heat Risk System: Live Walkthrough</h1>
+      <p class="sub">Pick a shift and scrub through it. The forecast, cause and recommended action update every 15-minute reading.</p>
+    </div>
+    <button class="icon-btn" id="theme-btn" type="button" aria-label="Colour theme: automatic">◐ Auto</button>
+  </header>
+
+  <details class="about" id="about">
+    <summary>About this demo: what is real and what is a stand-in</summary>
+    <ul>
+      <li><b>Data.</b> Three synthetic shifts taken unedited from the generator's output (seeds <span id="seed-list"></span>). The same seed always reproduces identical data (deck, validity slide). Regenerating with a new seed needs the Python generator, which is not bundled with this page; run it offline and paste the exported case JSON into <code>CASES</code>.</li>
+      <li><b>Real, cited rule.</b> Personal heart-rate ceiling = 180 − age (ACGIH heat-strain guideline, NIOSH 2016-106). <i>Fatigued</i> = a reading at or above the ceiling. <i>Critical</i> = two consecutive 15-min readings at or above it (sustained ≥ 30 min). This rule reproduces the pipeline's tier on all 101 readings.</li>
+      <li><b>Alert hold (display only).</b> Alerts rise immediately but clear only after two consecutive readings below the ceiling (30 min of recovery), so one-reading dips don't flicker the status. The raw per-reading rule is still shown on the "Rule" timeline row.</li>
+      <li><b>Forecast: a stand-in for the LSTM/TCN.</b> It uses only data available at that moment: the smoothed heart rate, plus the hottest air within 3 m of the worker on the heat map × a 20% chance per 15 min of stepping into it × 2.7 bpm per °C (fitted on these shifts), plus strain drift. Uncertainty is ±3.1 bpm × √(1+steps). A warning is raised when P(HR ≥ ceiling within 60 min) ≥ 50%.</li>
+      <li><b>Cause attribution: a stand-in for SHAP.</b> Relative factor scores: heat = local air temperature above the floor baseline, exertion = the effort index, fatigue = acute + chronic strain. Matches the pipeline's "primary driver" label on 100 of 101 readings; the remaining reading is aligned to the pipeline label.</li>
+      <li><b>Recommendation text: a stand-in for the LLM layer.</b> Built from the ACGIH TLV work–rest WBGT screening table (acclimatised workers) and NIOSH hydration guidance. WBGT is estimated from air temperature and humidity with no radiant term, so it likely <i>under</i>-states WBGT next to hot machines.</li>
+      <li><b>File size.</b> Heat and humidity grids are stored as 8-bit arrays (0.1 °C and 0.2 % RH steps) and decoded on load.</li>
+    </ul>
+  </details>
+
+  <div class="caseselect" role="group" aria-label="Choose a case">
+    <button type="button" id="sel-safe" aria-pressed="false"><div class="t1">Case 1</div><div class="t2">Safe worker</div><div class="t3" id="cnt-safe"></div></button>
+    <button type="button" id="sel-fatigued" aria-pressed="false"><div class="t1">Case 2</div><div class="t2">Fatigued → Supervisor</div><div class="t3" id="cnt-fatigued"></div></button>
+    <button type="button" id="sel-critical" aria-pressed="false"><div class="t1">Case 3</div><div class="t2">Critical → OHC</div><div class="t3" id="cnt-critical"></div></button>
+  </div>
+
+  <div class="grid">
+    <div class="col">
+      <section class="panel" id="p-floor" aria-labelledby="h-floor">
+        <div class="panel-head">
+          <h2 id="h-floor">Factory floor · 40 m × 25 m</h2>
+          <div class="seg" role="group" aria-label="Map layer">
+            <button type="button" id="btn-temp" aria-pressed="true">Thermal field</button>
+            <button type="button" id="btn-rh" aria-pressed="false">Humidity field</button>
+          </div>
+        </div>
+        <div class="canvas-wrap" id="canvas-wrap">
+          <canvas id="floor" role="img" aria-label="Factory floor map"></canvas>
+          <div class="tip" id="tip" hidden></div>
+        </div>
+        <div class="scale">
+          <div class="scale-row"><span id="scale-title" style="min-width:118px;">Air temperature</span><div class="scale-bar" id="scale-bar"></div></div>
+          <div class="scale-ticks" id="scale-ticks" style="margin-left:128px;"></div>
+        </div>
+        <ul class="sym-legend" aria-label="Map symbols">
+          <li><svg width="14" height="14" aria-hidden="true"><rect x="2" y="2" width="10" height="10" fill="#fff" stroke="#111" stroke-width="1.5"/></svg>Machine (type labelled)</li>
+          <li><svg width="16" height="16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" fill="#fff" stroke="#111" stroke-width="2.5"/></svg>Worker's own station</li>
+          <li><svg width="14" height="14" aria-hidden="true"><path d="M7 1.5 L12.5 12 L1.5 12 Z" fill="#2aa7e0" stroke="#111" stroke-width="1.2"/></svg>WBGT sensor (map calibration)</li>
+          <li><svg width="18" height="10" aria-hidden="true"><line x1="1" y1="5" x2="17" y2="5" stroke="#111" stroke-width="4"/></svg>Wall (blocks heat)</li>
+          <li><svg width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="#fff" stroke="var(--ink-dim)" stroke-width="2.5"/></svg>Worker (ring = alert tier)</li>
+          <li><svg width="18" height="16" aria-hidden="true"><circle cx="9" cy="8" r="7" fill="none" stroke="var(--ink-dim)" stroke-width="1.2" stroke-dasharray="3 2"/></svg>3 m forecast reach</li>
+        </ul>
+
+        <div class="controls">
+          <button type="button" class="cbtn" id="restartbtn" aria-label="Restart from the beginning" title="Restart (Home)">⟲</button>
+          <button type="button" class="cbtn" id="backbtn" aria-label="Previous reading" title="Previous reading (←)">‹</button>
+          <button type="button" class="cbtn primary" id="playbtn" aria-label="Play" title="Play / pause (Space)">▶</button>
+          <button type="button" class="cbtn" id="fwdbtn" aria-label="Next reading" title="Next reading (→)">›</button>
+          <input type="range" id="scrub" min="0" max="1" value="0" step="1" aria-label="Shift time">
+          <div class="tlabel" id="tlabel" aria-live="off">0h 00m</div>
+          <label class="speed">Speed
+            <select id="speed" aria-label="Playback speed">
+              <option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+            </select>
+          </label>
+        </div>
+        <div class="kbd">Keyboard: <kbd>Space</kbd> play/pause · <kbd>←</kbd> <kbd>→</kbd> step · <kbd>Home</kbd> restart · <kbd>End</kbd> last reading</div>
+
+        <div class="tl-wrap" id="tl-wrap">
+          <div class="tl-events" id="tl-events" aria-label="Alert events"></div>
+          <div class="tl-row"><span class="tl-lab">Alert</span><div class="tl" id="tl-alert" role="group" aria-label="Alert state timeline, click to seek"></div></div>
+          <div class="tl-row"><span class="tl-lab">Rule</span><div class="tl thin" id="tl-rule" aria-label="Raw rule per reading, click to seek"></div></div>
+          <div class="tl-row"><span class="tl-lab">Forecast</span><div class="tl thin" id="tl-fc" aria-label="Forecast warnings, click to seek"></div></div>
+          <div class="tl-ticks" id="tl-ticks"></div>
+          <div class="tl-cursor" id="tl-cursor"></div>
+        </div>
+        <div class="tier-legend">
+          <span><i class="sw t-safe"></i>✓ Safe</span>
+          <span><i class="sw t-fatigued"></i>▲ Fatigued → supervisor</span>
+          <span><i class="sw t-critical"></i>✖ Critical → OHC</span>
+          <span><i class="sw t-safe t-hold" style="background:var(--warn);"></i>Faded = held (recovery not yet confirmed)</span>
+          <span><i class="sw t-fc"></i>Forecast: crossing likely ≤ 60 min</span>
+          <span><b style="color:var(--warn-ink)">◆</b> System warned</span>
+          <span><b style="color:var(--crit-ink)">▼</b> Conventional alert</span>
+        </div>
+        <p class="note" id="case-note"></p>
+      </section>
+
+      <section class="panel" id="p-chart" aria-labelledby="h-chart">
+        <div class="panel-head"><h2 id="h-chart">Heart rate over the shift</h2><span class="note small" style="margin:0;">Click the chart to jump to a reading</span></div>
+        <div class="chart-wrap" id="chart-wrap">
+          <svg id="hrchart" role="img" aria-label="Heart rate chart"></svg>
+          <div class="tip" id="chart-tip" hidden></div>
+        </div>
+        <div class="chart-legend">
+          <span><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--accent)" stroke-width="2"/></svg>Heart rate (faded = still to come)</span>
+          <span><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--crit)" stroke-width="2" stroke-dasharray="5 3"/></svg>Personal ceiling (180 − age)</span>
+          <span><svg width="22" height="10" aria-hidden="true"><line x1="1" y1="5" x2="21" y2="5" stroke="var(--ink-faint)" stroke-width="1.5" stroke-dasharray="1.5 3"/></svg>Population preset</span>
+          <span><svg width="22" height="12" aria-hidden="true"><rect x="1" y="1" width="20" height="10" fill="var(--fc-band)"/><line x1="1" y1="6" x2="21" y2="6" stroke="var(--accent)" stroke-width="2" stroke-dasharray="2 3"/></svg>Forecast ±1σ</span>
+          <span><svg width="16" height="12" aria-hidden="true"><rect x="0" y="0" width="16" height="12" fill="var(--warnshade)"/></svg>Forecast warning period</span>
+        </div>
+      </section>
+
+      <section class="panel" id="p-vitals" aria-labelledby="h-vitals">
+        <div class="panel-head"><h2 id="h-vitals">Vitals (wearable) and local environment</h2></div>
+        <div class="vitals">
+          <div class="vital"><div class="k">Heart rate</div><div class="v" id="v-hr">—</div><div class="s" id="v-hr-s"></div></div>
+          <div class="vital"><div class="k">HRV</div><div class="v" id="v-hrv">—</div></div>
+          <div class="vital"><div class="k">Skin temp</div><div class="v" id="v-skin">—</div><div class="s">core limit 38.5 °C not applied to skin</div></div>
+          <div class="vital"><div class="k">SpO₂</div><div class="v" id="v-spo2">—</div></div>
+        </div>
+        <div class="vitals">
+          <div class="vital"><div class="k">Local air temp</div><div class="v" id="v-temp">—</div></div>
+          <div class="vital"><div class="k">Local RH</div><div class="v" id="v-rh">—</div></div>
+          <div class="vital"><div class="k">Est. WBGT</div><div class="v" id="v-wbgt">—</div><div class="s">air temp + RH, no radiant term</div></div>
+          <div class="vital"><div class="k">Workload</div><div class="v" id="v-load">—</div><div class="s" id="v-load-s"></div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel risk-card" id="riskcard" aria-labelledby="h-risk">
+        <div class="risk-head"><h2 id="h-risk">Live risk status</h2><span class="worker-id" id="worker-id"></span></div>
+        <div class="risk-label" id="risklabel" aria-live="polite"><span class="ticon" id="ticon" aria-hidden="true"></span><span id="risktext">—</span></div>
+        <div class="risk-sub" id="risksub">—</div>
+        <div class="why" id="why"><b id="why-h">Why did this change?</b><span id="whytext">—</span></div>
+        <div class="risk-ceiling">
+          Heart rate <b id="v-hrnow">—</b> vs this worker's ceiling <b id="v-ceiling">—</b> bpm
+          <div class="ceilbar" aria-hidden="true"><div class="ceilbar-fill" id="ceilfill"></div><div class="mark" id="ceilmark"></div></div>
+          <div class="ceil-scale"><span id="cs-lo"></span><span id="cs-hi"></span></div>
+        </div>
+        <div class="risk-action">
+          <h3>Recommended action</h3>
+          <div id="riskaction">—</div>
+          <div class="ra-meta">Grounded in the ACGIH TLV work–rest WBGT table (NIOSH 2016-106 [8]) and NIOSH hydration guidance. Demo text; the full system words this with an LLM restricted to these tables. It never diagnoses.</div>
+        </div>
+        <div class="cite">
+          <b>Rule:</b> ceiling = 180 − age bpm (ACGIH TLV "Guidelines for Limiting Heat Strain", in NIOSH Pub. 2016-106 [8]). <b>Fatigued</b> = one 15-min reading at or above the ceiling. <b>Critical</b> = <b>2 consecutive readings</b> at or above it (sustained ≥ 30 min).
+          The ACGIH core-temperature limit (38.5 °C) needs a core-temperature estimate and is <b>not used here</b>: skin temperature in these shifts peaks at <span id="skinmax">—</span> °C, so tiers are driven by heart rate alone.
+        </div>
+      </section>
+
+      <section class="panel" id="p-fc" aria-labelledby="h-fc">
+        <div class="panel-head"><h2 id="h-fc">Forecast: next 60 minutes</h2><span class="note small" style="margin:0;">stand-in for LSTM/TCN</span></div>
+        <div class="fc-strip" id="fc-strip"></div>
+        <div class="fc-msg" id="fc-msg">—</div>
+        <div class="rvp">
+          <div><div class="k">Conventional (reactive)</div><div class="big" id="rvp-conv">—</div><div id="rvp-conv-d">—</div></div>
+          <div><div class="k">This system (predictive)</div><div class="big" id="rvp-pred">—</div><div id="rvp-pred-d">—</div></div>
+        </div>
+        <div class="episodes" id="episodes"></div>
+      </section>
+
+      <section class="panel" id="p-attr" aria-labelledby="h-attr">
+        <div class="panel-head"><h2 id="h-attr">What's driving the strain</h2><span class="note small" style="margin:0;">stand-in for SHAP</span></div>
+        <div id="attr"></div>
+        <p class="note small">Shares of three factor scores at this reading. The bold row is the primary driver, which the recommendation uses.</p>
+      </section>
+
+
+      <section class="panel" id="p-base" aria-labelledby="h-base">
+        <div class="panel-head"><h2 id="h-base">Personal baseline &amp; cross-shift memory</h2><span class="badge" id="fatiguebadge"></span></div>
+        <div class="subh">Personal ceiling vs population preset</div>
+        <div class="base-scale" id="base-scale" aria-hidden="true"></div>
+        <div class="kv" id="base-kv"></div>
+        <div class="subh" style="margin-top:14px;">Fatigue debt raises the starting strain</div>
+        <div id="strain-start"></div>
+        <div class="subh" style="margin-top:12px;">Previous 6 shifts</div>
+        <div class="bars" id="bars"></div>
+        <div class="daylabels" id="daylabels"></div>
+        <p class="note small">Bar height = hours worked (red = over 10 h). These shifts set the fatigue debt score, which seeds today's chronic strain.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<button type="button" class="data-chip" id="data-chip" aria-label="Synthetic data. Open the notes about this demo">Synthetic data · <b id="chip-seed"></b></button>
+
+<script>
+const CASES = {
+  safe: {"case_name":"Safe worker","seed":8,"width_m":40,"height_m":25,"ambient_baseline_c":29.3,"machines":[{"name":"M1-welding","x":13.47,"y":18.56,"type":"welding"},{"name":"M2-compressor","x":5.85,"y":12.06,"type":"compressor"},{"name":"M3-compressor","x":31.3,"y":10.88,"type":"compressor"},{"name":"M4-compressor","x":34.81,"y":5.15,"type":"compressor"},{"name":"M5-packaging","x":16.21,"y":10.26,"type":"packaging"},{"name":"M6-conveyor","x":6.82,"y":8.92,"type":"conveyor"},{"name":"M7-furnace","x":33.21,"y":3.09,"type":"furnace"},{"name":"M8-packaging","x":15.5,"y":12.55,"type":"packaging"}],"walls":[],"anchors":[{"name":"WBGT-1","x":18.17,"y":12.71},{"name":"WBGT-2","x":22.34,"y":16.79},{"name":"WBGT-3","x":10.71,"y":15.24}],"grid_nx":81,"grid_ny":51,"grid_res":0.5,"temp_grid":{"lo":28.5,"step":0.1,"b64":"BAMDBAYHBwYGBgYGBgYGBgYFBQUFBgcHBwcHBwcICQoLDAsKCwsMDA4QEhQWFhcZGx4hJiotMDM2Oj5CR0tPUlZaXF1cWVZSTklEQDw4NTAsBQQEBQYGBgYGBQUGBgYGBgYGBQUGBgcHCAgICAgICQoLDAwLDAwNDQ4QExUWFxgaHB8jJyotMTQ4PEFGS1BVWV5iZGVkYVxXUk1IQz87NjEtBQUFBgYGBgYGBQUFBgYGBwcGBgYHBwgICAkJCQkJCQkKDAwMDQ0ODg8RExUWGBkcHiEkKCsuMTU5P0RJT1VbYGVqbW5saGNdV1FMR0I8NzIuBgYGBgUFBgYHBgYGBgYHBwcHBwcICAgJCQkKCgoJCQkKCwwMDQ4PDxARExUXGBodHyImKSwvMjc8QUdNU1phaG50eHl2cWpiW1VPSUM9ODMuBgcHBgUFBQcICAcHBwcHBwgICAkJCQkJCQkKCgoJCQkJCgsMDQ8QERESExUXGRsdICMnKi4xNTo/RElQV19nb3d+hIWBenJpYVlSS0Q+ODQwBwcHBwYFBgcICAgICAgICAgJCQoKCgoJCQkJCgoJCAgJCgsLDQ8REhITFBYYGhsdICMnKy8yNjxBRktSWmNsdX+JkZKMgnhvZl1VTUY/OTUxBwcHBwYGBgcHBwcICAgICAgJCgoKCgoJCQgJCQkJCQkJCgoLDQ8REhMTFBYYGhsdICMnKy8yNzxCR01TW2VveYOPnZ6TiH1zaWBXT0dAOjYxBwcHBwcHBwcHBwcICAkJCAgJCgsKCgoKCQgICQkJCQoKCwsMDQ8RExQUFRYYGRodICMnKi4xNjtBR01TXGZweYOOmZqTiX91a2FYUEhBOzYxBwcHBwcHBwcHBwgICQkKCgoLCwsLCgoKCQkJCQoKCgsMDAwMDQ8RExQVFRYXGBkcICMnKSwwNDpBR0xTW2Rtdn+HjpGOiH91a2FYUElCPDYxCAcHBwcHBwgICAkJCgsLDAwMDQwLCgoKCgoJCgoLDAwNDQ0NDQ8QEhQVFRYWFxkcICMmKCsuMzk/RUtRWWFpcXh/hYiIhX50amBXT0hCOzYwCAcHBwcICAgJCQoLDA0ODg4PDg0MCwsLCwoKCgsLDA0ODQ0NDg8QERMVFRUWFxkcHyMlJyouMzg+Q0lPVl5lbHJ4fYCBgn1yZ15VTUZAOjQvCAgHCAgJCQoKCwwNDg8QEREREA4MCwsLCwsLCwsLDA0NDQwNDg8QERMUFRUWFxkcHyIlJyouMzg9QkdNU1phaG1ydXh5enVsYlpSSkM9NzEsCQgICAkKCwsMDQ4QERITExMSEQ8NCwsMDAwLCwsLCwwMDAsMDg8QERITFBUWGBkcHiEkJiouMzc8QUZLUVheZGhrbnBxcGtkXFVOR0A6NS8qCgkJCQoMDA0NDxETFRYWFhYUEhANDAwMDAwMCwsLCwsLCwsMDQ8QERESExQWGBkbHiAiJSkuMzc8QUVKT1VaX2NlZ2hoZmJcVlBKQz04My4pCgoKCgsMDQ4PERQWGRoaGRgWExEPDQ0NDQwMDAsLCwsLCwwMDQ4PEBAQEhQWGBkbHR8iJSkuMzc8QERITFJXW15gYWFgXllVUEtFQDo2MS0oCgoKCwwNDhARFBcaHB4eHBoYFRIQDg0NDQ0MDAwLDAwMDA0NDQ4PDw8PEBMVFxkaHB4hJCkuMjc7P0JGS09TV1laW1tZVlJOSkZBPDg0MCwoCgsLDA0ODxEUFhodICIiIB0ZFxQSEA4ODQ0MDAwMDA0NDQ0NDQ0ODg4ODxIUFhgZGx0gJCktMjY6PUFFSU5RVFVWVlVTUExIRUE9OTUxLisnCwsMDQ4PERMWGRwgJCgoIx8bGBYTERAODQwMDAwNDQ0ODg4NDQ0ODg4ODxETFRcYGhwfIygsMTU5PEBESU1QUlNTUlBNSkdEQT46NjIvLCklCwwMDQ8QEhUYGx4iJyssJiEdGhcVExEPDQwMDA0ODg8PDw8ODQ0ODg4ODxATFRcYGRseIicrMDQ3Oz9ESU1QUVFRT0xIRUJAPTo3My8sKickDAwNDg8RExYZHCAkKCsqJiIeGxgVExIQDg0MDQ4ODxARERAPDg0ODg4ODxETFRcYGRseIiUpLjI2Oj5ESU5QUVFPTEhEQT88OTYzMCwqJyUjDAwNDg8RFBcbHiElKCooJSIeGxcVExEQDg0NDg4PEBIVFRIQDg0NDQ4OEBIUFRcYGRweISMnKy80OD1DSE5RUlBNSUVBPjw5NTMwLSonJSQhDAwNDg8RFBgcHyMmKSkoJCEdGhYTEhAPDg4ODw8QERMWFhMQDg0NDQ0OEBITFRYXGRsdHyEkKCwxNjtBR01SU09KRkI+Ozg1Mi8tKygmJCIfCwwNDhARFBgcISUoKiknIyAcGRUSEA8PDg4PEBAQERIUFBIQDg0NDQ4OEBETFBUWGBocHiAiJiouMzg+REpQUktGQj87ODUxLiwqKCYkIiAeCQsNDxASFBgdIiYrLSomIh8bGBUSEA8PDg8QEBAQERITExEQDw4ODg4ODxESFBUWFxgaHB4hJCgrMDU6P0NHSEVBPjs4NDAtKyknJiQiIR8dCAkMDhASFBgcISctMColIR0aGBUSEBAPDw8QEREREhQTEhEPDg4ODg4ODxASExUVFhcYGh0gIyYpLDA0ODw/Pz48OTczLyspJyUkIyIgHh0bBggLDQ8RFBcbHyQpKycjHxwaFxQSERAQEBAQERERExcUEhAPDg4ODg0ODxASExQVFRUWGBseISQmKCwvMzY4ODc2NTIvKygmJCMhIB8dGxoYBQcJDA4QExYZHB8jJCIfHBoYFhQSEREREBAQEREREhMSEQ8ODQ0ODQ0NDg8REhMUFBQVFxkcHyEjJScqLTAxMjEwLy4rKCYkIiAeHRwbGRcWBQYICwwOERQXGRseHx4cGhgWFRMSEhIREREREREREREREA4ODQ0NDAwMDA4PEBISExMUFhgaHB4gIiQmKSssLSwrKiknJSMiIB4cGxoZGBYVBAYICQsNDxIUFxgZGhkYFxUUExMSEhISERERERERERAQDw4ODQ0MCwsLCwwODxASEhMUFRcYGhwdHyEiJCYnKCcmJSQjIiEfHhwaGRkYFxUUBQcICQoLDQ8SFBUWFhUUFBMTExISEhISEhISEhISEhEQDw8ODQ0MCwoKCwwNDxAREhITFBYXGBocHR8fICEiIyMiISAfHh4dGxkYGBgXFRQTBwgICQkKDA4QEhISEhIRERESEhISERESEhMTExQTExIREA8ODg0MCwoKCwwNDxAREhITFBUWFxgaHB0dHR0eHx8eHRwcGxsbGRcWFxYWFBMSCAgJCQkKCw0ODxAQEA8PEBAREhIRERITFBQVFRYVFBIREA8ODg0MCwsLCwsNDhARERITExQUFRcYGhsbGhobHBsbGhkYGRkZFxYVFRUVExEPCAkJCQoKCwwNDg4ODg4ODw8QERISEhMVFhcYGBgXFRMSEQ8ODg0NDAsLCgoLDQ4PEBESExMUFRYXGBgYFxcYGRkYFxcWFhYWFRQUFBQUEg8OCQkJCQkKCgsLDA0NDQ0NDg4PEBESEhQWGBscHRwaFxQTEQ8ODQ0NDAsKCgkKCwwODxASEhITFBUWFhYWFRUWFhYWFhUUFBQVFBMTFBMSEQ8NCQkJCAkJCgoLCwwMDA0NDQ0ODxERExUYGx8hIiEeGhcUEhAODQwMDAsKCQkJCgwNDg8QERESExQUFBQTExMUFBQUFBQTEhMTExMTExISEQ8PCQkICAcICQoKCgoLCwwMDAwNDxARExUZHiMoKigjHxoWExAODAsLCwsKCQkKCwwNDQ4PDw8QERITExIRERESExMTExISERISEhIRERERERAQCAgIBwYHCAkJCQkKCgoKCgsNDhARExYaICgvMy8oIh0YFBEODAsLCwsLCgoKCwwNDQ0NDQ4PEBESEREQEBAREhISEhEREBERERAQEBAQEBAQBwcHBgYGBwgJCQkJCQkKCgoMDg8QEhUaISo0PzQrJB4ZFBEODAsLCwwLCwsLCwwMDAwLCwwNDxARERAPDw8QEBERERAQEBAQDw4ODg4ODg4OBQUFBQUFBgcJCQkJCQkJCQoMDQ4PERQZHycwNTAqIx4YFBEPDQsLDAwMCwsLCwwMDAsKCgsMDg8QDw8ODg4ODw8QEBAQDw8ODQwMDAwMDAwMBAQEBAQEBQcICQgICQkJCQoLDQ4PEBMYHSMoKyklIRwXFBEPDQsLCwsLCwsKCwsLCwsKCgoLDA0ODg4NDQ0NDQ4PDw8PDg4NDAsLCwsLCgoKAwMDAwMEBQcICAgICAkJCQoLDA4PERMXGh8iIyIgHBgVEhAODAsKCwsLCgoKCgoLCwsKCgkJCgsNDQ0NDQ0MDAwNDg4ODQwMCwoKCgoKCQkJAwMDAwMDBQYGBgcHCAkJCQoLDA0PERMVGBocHRwaFxQSEA8NDAoKCgoKCgoJCQkKCgoKCQkJCgsMDAwMDAwLCwoLDAwMDAsLCgoKCgkJCQkJAwQEAwMDBAUFBQYHCAkJCQkJCwwOEBESFBYXFxYVExEPDg0NCwoJCQkJCQkJCQkJCgoKCQkJCQoLCwwLCwsKCgoKCwsLCgoJCQkJCQkICAgIAwQEBAMCAwMEBQYHBwgICAgICQsMDQ4PEBESEhIREA4NDQ0NDAoJCQkJCQkJCQkJCQkJCQkJCQkJCgoKCgoKCgoKCwsKCQkICAgICAgICAcHAwQEBAMCAgMDBAUGBwcHBwcHCAkKCwwNDg8PDw8PDgwLDAwNDAoJCAkJCQkJCQgIBwgICQkJCAgICQkKCgkJCgoLCwsKCQgHBwcICAgICAYFBQUFBAMDAwMDBAUGBgcHBgYGBwgJCgoLDA0NDA0NDAsKCwsMCwoJCAgICAgJCAgHBgYHCAgIBwcHCAkJCQkJCQoKCwsKCQcHBwgJCQkIBwYFBgYFBQQEBAMDAwQFBgYGBgUFBggJCQoKCwwLCwsLCgoJCgoKCgkICAgHBwcHBwcGBQYHCAgIBwYHCAkJCQkJCQkKCgoKCQcHCAkKCgkIBwYGBQUFBAQFBQQDAwQFBgYGBQUEBQcICQkJCgoKCQkJCQkJCQkJCQkICAcGBgYGBgYGBQYHCAgIBwYHCAkJCQkICAgJCQkJCAgHCAoLCgkIBwYGAwMEBAQFBQQEBAUGBgYFBQQEBQYICAgICQkICAgICAgIBwcICAkICAcGBgUFBgYGBQYHCAgHBwcHCAkJCAgHBwgHBwgICAgHCAkKCgkHBgUFAQICAwQEBAQFBQYHBwYFBQQEBQYHBwcHBwcHCAgICAcGBgYHCAkICAcGBgUFBgYGBQYHCAgHBwgICQkJCAcHBgYGBgcICQgHCAgICAcGBQUFAAEBAgMDAwQFBgcICAcFBAQEBQUGBgYGBgcHBwcHBwYFBQUGCAkICAcGBgUFBgYGBgYHCAgIBwgJCgoIBwYGBgUFBgcICQgHBwcHBwYFBAQF"},"rh_grid":{"lo":19.5,"step":0.2,"b64":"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cnZ5fH6AgoOCgH16eHd2dnh5fH1+fn5+fnx6eHZ0cm9taWZkYV5aVlBKQzs0Mzg+Q0dKTlBUV1teYmRnaGlqjIqHg4B8endya2RfXWBkaW1xdHZ5fX+BgoOBfnx5d3d3eHl7fX5+fn5+fn18eXd1c3Bta2hmY19bWFJMRkA7Oj5DSEtNT1NXWl5iZWhqamtsi4qIhYB+e3dybGRdWV9la3B0dnd7foCBgoOBfnt4dnV3eHp8foCAfn5/fn59e3h2c3FvbWxoZWBcWVVQSkZDQkVKTU9QUlZaXmFlaGprbW1tioqIhoJ/fHhzbWhiYGNobnN2d3l9gIGBgoKBfnp4dXJ2eHt9gICAfn+AgH9+fHl2dHJwb25rZ2NeW1lUUE5LSkxQUlNUVlteYWRnamxtbW5viomIhoOAfnp1cG1qaGptcnZ4eXx/gYKCgoKAfnt4d3Z3eXx+gICAfn+AgH9+fHp3dHJycW9taWViX1xZVlRSUVNWWFhZXGBiY2ZqbG1ub29wioqIhoSCgH14dHJwb29ydXh6fH6AgoKCgYGAfnx6eXl5e31+gICAfn5/gH9+fXt4dnR0cnBua2hlY2BeXFpZWFlaW11fYmRlZmhsbm9wcXBwjIqIhoSDgoB8eXd2dHR2eHp8foCBgoKBgYCAfnx7enp8fX6AgIB/fn5+f39+fnx6eHd2dHJwbWxpZmNiYGBfXl5eYGJjZmhoamxvcnJzc3Jyj4uIh4aEg4KAfXp5eHh6fH6AgICBgYGBgH9+fn18e3x8fn+AgIB/fn9/gICAfn58eXh3dnRycG9tamdlZGRkY2JiY2VoamtsbW9ydHV1dnV1kIyJiIeGhoSDgH58fHx+f4CBgYCAgICAfn19fXx7e3x9foCAgICAgICAgICAgH59e3p5d3Z0c3JxbmtoaGhoZ2ZmaGlsbW5ub3J1d3d3d3h4kI2KioiIh4aFg4GAf4CAgYKDg4GAgIB+fHp6enl4eXt8fn+AgICAgICAgIGBgIB+fXx6eXd3dnV0cm5sa2xsa2pqamxucXJxcnR3eXl5eXp8jo2Li4qJiIiGhoSCgoKCg4SEg4GAgH58eXd3dnV1d3l7fH6AgYGBgIB/f4CBgYCAf358e3l5eHd3dHJvbm9vbm1ubm5xdHR0dHd6fHt6en2AjY2MjIuKioiIiIaGhYSEhISFg4GAfnx5d3RycG9wc3d5e31/gYKBgIB/f4CAgYCAgIB+fHx8enl4dnRycnJycnJycnJzdnd3eHp8fXx8fH+Bjo2MjIyMi4qKiYiIh4aGhoaFg4F+fHl3cm9rampsb3R3eXx+gIGBgYCAgICBgYGBgYF/fn5+fXx5d3Z1dXZ2dXR1dXR2eHp6enx+fn5+f4CCkI2MjIyNjIuKioqKiIiGhoaGg4B+end0b2pkYmNobXJ2eHp8gIGCgYGAgIGCgoKCgYGAfn5/f317eXh3d3h5eHd4eHd4e3x8fH5/gICBgYGCkI6MjI2NjYyLioqKioiHh4eGg4B8eXZybGRcWV1ka3B0d3l8f4KDg4KCgoKDg4OCgYCAgICBgH99enp6ent8e3p6enp7fH5+fn6AgYKDg4KBkI+NjIyNjo6Mi4uKiomIiIiGg4B8eXZxamJXTVljam90eHp8f4KEhIODg4OEhISDgYCAgYGCgoF+fHx8fH1+fn59fX1+fn5+fn+AgYODg4KBkI+NjI2OkI+NjIuLi4qJiIiHg4B8eXZya2NbVl1lbHB1eXx9gIOFhYWEhISEhYWDgYCBgYKDg4KAfn5+fn5+f4CAf39/gIB/f4CBgoODg4GAkI+NjY2PkJCOjYyMjIuKiomIhIF+e3h0bmljYmVqbnJ3e31+gIOFhoaGhYWFhoaEg4GBgoKDhIOCgICAgICAgIGBgYGAgICAgIGCgoODg4KBkI+NjY6QkJCOjY2NjYyLioqIhoOBfnt3dG9samxucnZ5fH6AgYOFhoaGhoaGhoaGhIOCgoKDhISDgoGBgYCAgIKDg4KBgYGBgYKDg4ODhIOCkI+NjY6QkI+Ojo6Ojo2Mi4qKiIaEgX56eHVycHFzdXh8foCBgoSGhoaGhoaGhoeGhoSDg4OEhYaFhIODgoGAgYKDhIOCgoKCgoOEhISEhYSDkZCNjI2Oj46Ojo+Pj42MioqKioiGgoB+e3l3dnZ3eHp+gYKCg4SGh4iIh4eGhoeHhoaFhISFhoaGhYSDg4KCgoOEhISDg4ODg4SFhYWGhoSDkpCOjIyNjo+Pj5CQj42MioqKioiGhIKAfnx6ent7fH6BhIWEhIWGiIiIiIiIh4eHh4aGhoaGhoaGhoWEhIOEhIWFhYSDg4OEhIaGhoaGhoSDk5GOjYyNjo6PkJCPjo2Mi4qKiomHhoSDgX9+f39+foCEh4iGhoaHiImJiYmIh4aGh4iIh4aGhYaGhoaGhYWGhoaGhoaDg4OEhoaHh4eGhoWFlJKPjY2Njo6PkJCPjo6Mi4qLi4qIh4aGhIKBgoKBgYOGiIiIhoeIiYmJioqIh4aGh4iJiIaGhYaIiIiHhoaHiIiIiIaEg4SGiIiIiIeGhoaHlJGPjo6OjY2OkJCPjo6Mi4qMjYyKiIiIhoSDhISEhIaIiYmIiIiIiYiIiYqJiIaGiIqKiIeGhoeIiYiIh4eIiIiIiIeGhYaIioqKiIiHh4iIkpCQkJCPjo2OkJCQjo6Mi4uMjo2LioqKiIaGhoaGhoeIiYqKioqJiIiIiImKiIeHiIqKiYiGhoiKioiIiIiIiIiIiIiIhoeKi4uKiIiHh4iIkJCQkJCQjo6PkJCQjo2Mi4uNjo2Mi4qKiYiIiIiIiIiIiYqLi4qKiYiIiIqKioiIiYuLioiIiIqKioiIiIiIiIiIiIqJiIiKi4uKiYiHh4iIjo+QkJCQkJCQkpKQjo2MjIyNjo2Mi4uKioqKioqJiIiIiouMjIuKioqJiYqKiomIiouLiomJiouLioiIiIiIiIiIiouKiYiKi4qKiYiHiIiIjY6QkI+PkJGSkpKRjoyMjI2Njo2MjIuLi4uLi4qKiYiIioyNjYyKioqKioqLi4qKiouLi4qKi4yMi4mIiIiIiIiJi4yLioiKioqJiIiHiIiI"},"worker":{"worker_id":"W001","age":51,"acgih_hr_ceiling_bpm":129,"exposure_group":"welding","home_machine":"M1-welding","fatigue_debt_score":6.79,"previous_shifts":[{"days_ago":6,"hours_worked":8.5,"rest_gap_hours_before_next":6.1},{"days_ago":5,"hours_worked":8.7,"rest_gap_hours_before_next":10.1},{"days_ago":4,"hours_worked":10.3,"rest_gap_hours_before_next":15.9},{"days_ago":3,"hours_worked":11.1,"rest_gap_hours_before_next":15.3},{"days_ago":2,"hours_worked":8.9,"rest_gap_hours_before_next":15.6},{"days_ago":1,"hours_worked":11.3,"rest_gap_hours_before_next":11.0}],"ts":{"t":[0,15,30,45,60,75,90,105,120,135,150,165,180,195,210,225,240,255,270,285,300,315,330,345,360,375,390,405,420,435],"x":[12.17,14.72,17.76,17.83,17.43,17.01,17.23,17.58,18.22,17.46,17.97,20.16,19.07,18.81,19.0,19.8,19.05,18.69,20.6,20.81,20.93,21.78,22.8,22.43,22.76,23.12,21.77,20.68,21.53,22.7],"y":[16.11,16.15,17.09,16.2,18.31,17.81,19.46,21.78,23.67,21.19,22.71,23.33,23.77,21.82,20.32,19.95,21.08,20.58,17.83,16.22,16.96,15.31,17.35,18.87,19.15,18.83,19.81,19.37,19.11,18.98],"temp":[30.72,30.8,29.79,29.86,29.92,30.18,30.23,29.76,29.39,29.75,29.6,29.2,29.34,29.4,29.47,29.56,29.41,29.54,29.55,29.51,29.44,29.75,29.66,29.6,29.65,29.65,29.48,29.63,29.59,29.6],"rh":[43.7,42.9,45.2,45.3,44.3,43.8,44.5,46.4,47.0,45.6,46.4,46.8,47.0,46.5,46.2,46.3,46.2,45.9,45.5,44.9,45.0,45.4,45.5,46.1,46.1,46.1,46.2,46.2,46.0,46.1],"exertion":[0.56,0.51,0.48,0.49,0.51,0.51,0.51,0.49,0.49,0.49,0.45,0.42,0.49,0.58,0.63,0.65,0.6,0.47,0.37,0.41,0.47,0.45,0.4,0.41,0.48,0.56,0.6,0.58,0.53,0.49],"acute":[0.31,0.56,0.72,0.86,0.99,1.11,1.21,1.27,1.3,1.35,1.36,1.35,1.37,1.43,1.5,1.58,1.62,1.6,1.54,1.5,1.49,1.49,1.46,1.44,1.45,1.5,1.55,1.6,1.61,1.6],"chronic":[3.99,3.91,3.83,3.76,3.68,3.61,3.54,3.47,3.4,3.33,3.26,3.2,3.13,3.07,3.01,2.95,2.89,2.83,2.78,2.72,2.67,2.61,2.56,2.51,2.46,2.41,2.36,2.31,2.27,2.22],"strain":[4.31,4.48,4.55,4.61,4.67,4.72,4.75,4.74,4.7,4.68,4.63,4.55,4.5,4.5,4.51,4.53,4.51,4.43,4.31,4.22,4.16,4.1,4.02,3.95,3.91,3.91,3.91,3.91,3.87,3.82],"hr":[108.5,107.2,101.8,112.2,105.2,116.2,108.0,111.4,106.7,108.7,105.3,100.4,104.9,116.4,111.7,119.2,107.8,107.0,105.7,105.3,96.6,105.6,98.7,98.4,100.5,109.4,115.9,113.6,107.7,105.8],"hrv":[46.5,45.7,47.1,45.3,47.0,46.0,45.2,49.2,47.9,42.0,47.1,47.2,48.0,47.3,44.5,42.0,41.4,49.6,49.1,48.4,47.9,44.5,47.0,49.9,47.3,47.9,41.6,42.9,46.4,44.3],"skin":[33.89,33.68,33.67,33.61,33.48,33.62,33.8,33.75,33.07,33.69,33.68,33.49,33.71,33.46,33.53,33.72,33.49,33.39,33.59,33.39,33.49,33.64,33.84,33.59,33.75,33.61,33.5,33.52,33.65,33.48],"spo2":[97.9,98.1,98.3,98.7,98.3,98.8,98.0,98.4,98.3,98.3,98.4,98.3,98.6,98.2,98.5,98.2,97.9,98.2,98.2,97.8,98.6,98.5,97.9,98.1,98.5,98.1,98.3,97.9,98.1,98.3],"tier":"ssssssssssssssssssssssssssssss","driver":"eeeeeeeeeeffeeeeeeffeefeeeeeee"}}},
+  fatigued: {"case_name":"Fatigued worker","seed":6,"width_m":40,"height_m":25,"ambient_baseline_c":30.2,"machines":[{"name":"M1-packaging","x":37.55,"y":15.29,"type":"packaging"},{"name":"M2-conveyor","x":3.86,"y":19.85,"type":"conveyor"},{"name":"M3-welding","x":3.73,"y":6.36,"type":"welding"},{"name":"M4-packaging","x":8.71,"y":12.44,"type":"packaging"},{"name":"M5-cnc","x":7.03,"y":11.23,"type":"cnc"},{"name":"M6-furnace","x":18.35,"y":13.32,"type":"furnace"},{"name":"M7-conveyor","x":13.23,"y":20.51,"type":"conveyor"},{"name":"M8-packaging","x":4.15,"y":7.01,"type":"packaging"}],"walls":[{"x1":0,"y1":11.19,"x2":27.49,"y2":11.19}],"anchors":[{"name":"WBGT-1","x":30.79,"y":22.45},{"name":"WBGT-2","x":7.42,"y":7.29},{"name":"WBGT-3","x":32.29,"y":3.93}],"grid_nx":81,"grid_ny":51,"grid_res":0.5,"temp_grid":{"lo":29.2,"step":0.1,"b64":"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NjU0NDMyMC4sKyooJiQjIiIiISAfHh4cGxoZGRgXFRQTExMTEhEQDw8QEBAPHR4gISMkJicpKSkpKSknJycpKy0wMjQ2OTs9Pj4+PTw6ODY0MzMyMTEvLSwqKSgnJSMiIiIhIB8eHR0cGhkZGRgXFhQTExMTExIQEA8QEA8PGxweHyAiJCUmJiYmJiYlJSYoKistLjAyNDY4OTo6OTg2NDMxMTAvLy4sKyopKCcmJCIiIiEgHh0cHBwaGRgYGBgXFhQTExMTExIREBAQEBAPGBocHR8gIiMjIyMkJCQjIyQmKCkpKistLzEzNDU1NTQzMS8uLS0tLCsqKSgnJiUkIyIhISAfHRwbGxoZGBcXFxYWFRQTExISEhEREBARERAPFhgZGx0eICEhISEiIiIhIiMlJicmJicoKi0uMDExMC8vLSwqKiopKSgoKCclJCMiIiEgHx4dHBsaGhkYGBcWFhUUFBMTExISERAQEBARERAQFRYYGRocHR4fHyAhISEgISIkJSUkIyMlJykrLC0tLCsqKSgnJiYnJiYmJiQjISEgIB8dHBsbGxsaGRcXFxcWFRQUExITExMSEA8ODxAQEBAPFBUWFxgZGxwdHR4fHx8fICEjJCMiISEjJScoKSopKCcmJSQkJCQkJCQkJCIhHx8fHh0bGRkaGxsaGBcWFxcWFRQTEhITFBQSEA4NDg8PDw8P"},"rh_grid":{"lo":22.1,"step":0.2,"b64":"fHt5eHd2dHN0dHZ3eHh3dnZ1dXR0dnh5ent9fn9+fn5/gYOFhoiIiImLjI2NjpCQkI+QkpWWlpaWlZWUlJWWl5eWlpeXlpaVlJWWlpWVlZSUenl3d3Z0c3Jyc3R1dnZ2dnZ1dHR0dnh5ent8fn5+fX1+gYOEhoeHiIiKjI2Oj5CQkJCRk5SVlpaWlZWUlJWXl5eWl5eXl5aVlJWWlpaVlZWVd3Z2dXV0cnFxcXJydHZ2dnV0dHR2d3h4eXl7fH59fH1+gYOEhYaHh4iKi42Oj4+QkJGSk5SVlZaWlpWUlJaXl5eWl5iYl5eWlZWWl5aVlZaXdnRzc3NycHBwcHBwcnR0dXR0dHR2d3h4eHh5ent8fH1/gYKEhYaHh4iIioyOj4+QkZKSk5SVlZaXl5aVlJaXl5aWl5iYmJiWlZWXmJeVlZaYdHFwcHBvbm5ubm5ub3Fyc3NzdHR2dnd3d3h4eXp8fX5+gIKDhYaHh4eIioyOj4+PkZKUlJSVlZaXmJiWlZaXlpaWl5iYmJeWlZWXmJiWlZeYcG5ubm5tbGxsbGxsbW5vcHJzdHR0dXZ3d3d3eHl7fX5+gIKDhIWGhoeIioyOj4+PkJKUlJSVlZaXmJiXlpeXl5eXl5iXl5eVlZaYmZiXlpeXbmxsbGxqaWhnaGlqbGxtbnBydHNydHV2d3d3eHl7fn5+gIGDhISFhoeIioyOjo+PkJKUlJSVlZaXmJiXl5eXl5eXmJiXl5aVlZaXmZmYl5aWbWxrampnZWNjZGZnaWpqbG9xcnJxcnR2d3d3eHl7fn5+gIGDg4SFhoiJi4yNjo+PkJKTlJSUlZaYmJiXl5eXl5iYmJiXl5aWlpaXmJiYl5WUbmxqaGViYF5eYGJjZWdpa25wcXFxcnR2d3d4eHp8fn5+f4GChISFh4iKiouMjo+QkZKTlJSUlZeYmJeWlpaXl5iYmJiXl5eXl5eXl5eXlpWUcGxoZGBcWFdYWVxeYWVoam1vcHBwcXN0dnd4eXp8fn5+f4CChIWGiImJioqLjY+QkZKSlJOUlZeYmJaWlpaXmJiZmZiXlpeYmJiWlpaWlpWVcGxmYVtWUE5PUlZZXWJnamxub29wcXF0dXZ4eXt8fX5+gICBg4WHiImIiImLjY+QkJGSlJSUlpiYl5aWlpeYmJmZmZiWlpeYmJiWlZWVlZWVb2pkXlhQSEJDSVBWW2Fmamxubm9wcHFzdXZ4eXp7fH5/gICBgoWIiYmIiIiKjY+PkJCSlJSUlpeYl5eXl5eYmJiYmJeXl5eYmJeWlpWVlZSUbmpjXVVMQDQ1QExTWmBlaWxtbm9wcHFzdXZ3eXp7fH6AgIGBgYSIiYmIiIiKjY+Pj5CSlJSUlZaXl5iYmJeXl5eXl5eXmJiXl5eXlpWUlJSUbWhjXFRLPi8wPkpTWl9kZ2ptbm9wcXJ0dXZ4eXl6e35/gIGAgYSGiIiIiImLjo+Pj5CSlJSVlZWWlpiZmJeWlpWVlpeYmJiXlpaXl5aVlJSUbGhjXVZORDs6QkxUWmBjZmpsb3BxcnN0dHZ4eXl6e31+gICAgoSGiIiJioqMjo+Pj5CSlJSVlZWVlpeYmJeWlZWVlpeYmJiWlpaXl5aVlJSVbGllYFtVTkhHTFFXXGFkZmptb3Bxc3R0dXZ4eXl5e3x+gICBgoSFh4iJioqMj5CQkJGSk5SVlZWVlpeYmJeWlZWVlZaXmJiXlpaXl5aVlZWVbmtnZGBcWFNSU1dbYGNmaGtub3Bxc3R0dnd5eXl6e3x+gICBgoOEhoiJiouNj5CRkpKSkpSUlZWVlpeXmJeWlZWVlZWWmJiYl5aWlpWVlZWVcG1qaGViXltaWlxgY2Zoam1vcHBxcnR1dnd4eXl6fH1+gIGBgYKDhYiJiouNj5CSkpKRkpKUlJWVlpaXmJeWlZaWlZSWl5iYl5aVlZWVlZSUcG5ta2lmY2JgYGFkZ2psbW9wcHFyc3R2d3d4eHl6fH5/gIGBgYKDhYeJioyNjo+SkpKRkJKTlJWVlZaXmJeWlZaWlZSVl5iXlpWMjo+Ojo2OcXBubWtpZ2VkZGVnamxub3BwcXJzdHZ2d3d3eHl6fH5/gYKCgoKDhYeJioyNjo+RkpKQkJKSlJSVlZWWl5eWlZaWlZWWlpaWlZSMjo+OjY2Oc3FwbmxqamloaGhqbG5wcHBxcnN0dXZ3d3d3eHl7fH1/gYODg4OEhYiKi4yNjY6QkpKQkJKTlJSUlJSUlpaWlZWVhIWIiImJioqMjo6NjY6PdHJxb21tbW1sbGtsbW9xcXFyc3R0dXZ3d3d3eXp7fHx+gYSFhISEhYiKi4yNjY6QkpGQkZKUlJSUlJOUlZaWlZWVhIWGiIiIiYqMjYyMjI6QdXRycG9vb3Bvbm5ub3FycnJyc3R0dXZ4eHd4ent8fHx+gYSFhYWFhYiKi4yNjY6QkpGQkZKTlJSUk3J2eXt+gIGDg4SFiIiIioqLjIuLjI6QdnRzcnFwcXJxcHBxcXJzc3JycnR0dnd4eHh5enx9fHx+gYOFhoaGhoiKi4yMjY6QkZGQkJKSlJSUlHJ2eHt9f4GCg4OFh4iJioqLi4qLjI6QZ2ZkYl5bWVhUT0xIRD87OTc1NTc4ODk4NjMwLSomIRwYFhMQEBATFxwiKTA1OkBGTFFVWV1iZmptcHN2eHp8foCBgoOEhoiJioqLi4qLjI2OZmZkYl5bWVdUUExJRUI+Ozg2Njg4OTg4NTMwLCgkHxsXEw4KCAoOFBohKC40OD5ESlBUWFxhZWptcXR2d3l7foCAgYOEhoiIiIqKioqLi4uMZmZlYl9cWlhVUU5KR0RAPTs6OTo6Ojg3NTMwKyciHhoXEgwGAgIKEhkgJy4zOD1CSE9UWFxhZWptcXR2d3h7foCBgYOEhoaHiImJiYqKi4qJZ2ZlYl5cW1lWUk5KR0VCPz09PT07Ojg1NDIwKyYhHRsXEgwGAAAIERkgJy0zOD1CSE5UWFxiZmptcXR2dnh7foCBgYKEhYWFhoiIh4iKiomIaWZkYV1cW1pXU05KSEdEQkA/Pz49Ojg1MzIwKyYiHxwYFA4JBQUKEhsiKC4zOD5DSU5UWV1iZmptcXR1dnh7f4GCgoKDhISEhYaFhYaIiomIamZjYFxbWlpYU05MSUhGREJCQT89Ozg1NDMwLCcjIR4aFhIOCwsPFh4mKzA1OkBFSk9VWl5jZ2ptcHN0dnh8f4GBgYKDg4OEhYSDgoOGiIqKamZiXltZWllWUk5MSkpIRkREQkA+Ozg2NTMxLSkmIyAdGRYUEhMVHCMqLzM4PUNITFFWW2BkZ2ptcHJ0dnl8f4CBgYKDg4OEhYSBfoGFiIqMaWViXVpZWVlWUU5MTEpJR0ZFREE+PDk4NjQxLiooJiMgHRsaGhodIiguMzY7QEVKTlNYXGFlaGptb3J0dnl8foCBgoOEhISFhYSCfoGFiIuNZ2RhXVpZWVhUUU5NTEtKSEdGREE+PDo4NzUzMC0qKCYkISAgISIkKC0xNTo+QkdMUFZaXmJmaGptcHJ1d3p8f4CCg4SFhYaHh4aFhIWHiYuNZWJgXFlYWFZTUE5NTExKSUhHREI+PTs5ODUzMS8tLCooJiYnKCkrLjI1OT1CRUlOU1hcYGRnaWtucXR3eXt+gIGDhIWGh4iIiIiIiIiJiouMZGJfW1hWVlNRT05MTExLSklIRUI/PTs6ODY0MzEwLy0sKyssLS4wNDc6PUFESExSWFteYmVnamxvdHd5enx+gIKEhISGiIqKioqKioqKi4uMZGFeWldUUlBOTUxMTExMS0pJR0RAPj06ODY0MzIyMTAwMDAxMjM2OTw+QkVITFBWWl5gY2Zpa25ydnl6e35/gYKDhISGiIqKioqKi4uLi4uLZGJeWlZST0xKSkpKTExMTExMSUZCPz07OTY0MzMzMzIzMzQ1NTg7PkJERklMT1RZXWBjZWhqbXB0eHp7fH6AgoODhISGiIqKi4uLi4uLi4uKZWJeWlZRTEhGRkhJS0xNTU1NS0hEQT47OTUzMzM0NDQ1Nzg4OTw/Q0ZJTE5QU1hcYGNlaGptcHR3eXt7fX+BgoOEhIWGiIqKi4yNjIyLi4qKZ2JeWlZQSURCREZISkxOTk5OTElGQj88OTUzMjM1Njg5Ojo7PUBER0pMT1JUWFtgY2Voam1wc3Z5ent8foCBgoOEhYaHiImKi4yNjYyLi4qKaGNeWlVOR0A9QUVHSkxOTk5OTElGQ0A9OjUyMTM2ODo8PT4/QURHSk5QU1ZYW19iZWhqbG9ydXh6fHx9foCCgoOFhoiIiIqKi42Ojo2Mi4uKamReWlVORz89QkZJS0xOT09OTEpHREI/OzUxMDQ4Oj0/QEJDRUhMTlFTVllcX2JlZ2psbXB0dnl7fX5+f4GCg4SGiIiIiYqLjI6Ojo6NjIuKa2VgW1dQSkVER0pMTU5PUFBPTUpIRkRCPTcwMDU6PUBDREVHSkxPU1ZYWVxfYmRnaWxtb3J1d3p8fn5/gIKDhIWHiImKioqLjY6Pj4+PjYuKbGdiXllUTktLTU5QUFBRUlJRT01LSUZEQDs2Njo+QURGSEpMTlFUV1lbXF5iZGdoam1vcnR3eXt+gICAgYOFhYaHiIqKiouLjI6PkJCQj42MbGhkYFtYU1FRUlNUU1NTVFRTUlFOTElGREA9PT9CRkhKTE5RU1ZZW11eYGJkZ2lqbG5ydXd5e31/gIGBg4WGh4eIiIqLjIyLjI2Pj5CQkI+PbGllYl5bWFdWVldYV1ZWV1dXVlVST0xKSEZEREZIS01OUFNWWFpdYGFiY2VnamxsbnF0d3l7fH6AgYKDhIaIiIiIiIqMjY2MjI2Oj5CRkZKSbGpnZGFfXVxbWltbWllZWltbWlhWU1FPTUxLTExOUFJTVFdZXF5hY2RlZmhrbW5vcXR3ent7fYCBgoODhYiKioqJioqMjY6OjY2Oj5CRkZKSbWxqZ2VjYmBfXl9fXlxcXl9eXVtYVlVUUlFRUlNUVVZYWVteYGJkZWdoamxucHFydHZ6fHx8foCCg4SEhYiKioqKiouMjo+Pjo6OkJGRkJCQb25sa2poZmRiYmJiYmBgYmJiYFxaWVhYWFdYWFhYWVtcXV5hY2VnaGpsbW9wcnR1dnl7fHx9f4GDhISFhoiKioqKi4yNjY6Ojo6PkZKRkI+OcnFvbWxsamhmZmZmZWNjZWZlYl5cXFxcXFxdXV1dXV9gYGJkZmhqbG1vcHBydHZ4eXp7fX5/gYKDhIWHiIiJioqLi4yNjo6Ojo6QkpKSkI+OdHJxb25ubWxqampqaGdnaGpoZGJgX2BgYWFiYmFgYWJiY2RnaWxtbnBycnJ0dnh6enp7foCCg4ODhIaIioqKioqLjI6Pj46MjY6QkpKSkZCQdHNycXBwb25ubm1sa2prbGxrZ2RiY2RlZWVmZWRjY2RlZmhqbG5vcXN0dHR1d3p7e3p7foKFhYSDhIeKioqKioqLjI+QkI6Mi42QkpKSkpKS"},"worker":{"worker_id":"W006","age":30,"acgih_hr_ceiling_bpm":150,"exposure_group":"furnace","home_machine":"M6-furnace","fatigue_debt_score":7.08,"previous_shifts":[{"days_ago":6,"hours_worked":11.1,"rest_gap_hours_before_next":12.0},{"days_ago":5,"hours_worked":9.5,"rest_gap_hours_before_next":13.7},{"days_ago":4,"hours_worked":6.4,"rest_gap_hours_before_next":12.2},{"days_ago":3,"hours_worked":11.0,"rest_gap_hours_before_next":10.8},{"days_ago":2,"hours_worked":9.5,"rest_gap_hours_before_next":16.2},{"days_ago":1,"hours_worked":11.5,"rest_gap_hours_before_next":10.7}],"ts":{"t":[0,15,30,45,60,75,90,105,120,135,150,165,180,195,210,225,240,255,270,285,300,315,330,345,360,375,390,405,420],"x":[15.8,17.42,19.01,19.27,17.42,19.31,19.11,19.94,22.02,22.7,22.03,21.58,21.4,21.9,20.88,19.66,19.95,19.31,17.04,16.78,17.71,19.72,20.48,21.34,21.29,21.35,20.63,20.69,20.23],"y":[14.6,15.7,14.21,15.65,15.72,13.02,13.56,13.89,14.33,14.26,12.56,13.22,11.98,12.66,12.47,14.18,16.37,17.06,19.59,19.58,21.56,22.46,20.12,20.87,19.11,18.95,18.02,20.53,22.5],"temp":[40.27,40.55,42.6,40.05,40.55,42.21,43.17,41.06,38.02,37.33,38.03,38.87,38.37,38.03,39.39,41.82,38.7,38.44,36.66,36.66,35.08,34.14,35.23,34.26,35.66,35.66,36.98,34.92,34.05],"rh":[27.4,27.3,24.2,28.9,27.3,25.7,23.8,27.5,32.7,33.8,32.5,31.3,31.6,32.5,30.1,25.8,32.1,32.5,34.5,34.5,38.3,41.9,38.8,41.0,38.5,38.5,35.7,39.6,42.1],"exertion":[0.55,0.52,0.51,0.51,0.53,0.58,0.63,0.63,0.58,0.53,0.48,0.43,0.4,0.43,0.5,0.56,0.62,0.65,0.64,0.62,0.63,0.59,0.53,0.49,0.5,0.55,0.61,0.66,0.7],"acute":[0.7,1.3,1.89,2.29,2.65,3.06,3.46,3.72,3.78,3.77,3.78,3.8,3.78,3.76,3.84,4.04,4.09,4.14,4.1,4.06,3.95,3.81,3.7,3.56,3.5,3.47,3.53,3.51,3.47],"chronic":[4.16,4.08,4.0,3.92,3.84,3.76,3.69,3.61,3.54,3.47,3.4,3.33,3.27,3.2,3.14,3.07,3.01,2.95,2.89,2.84,2.78,2.72,2.67,2.62,2.56,2.51,2.46,2.41,2.36],"strain":[4.87,5.38,5.89,6.2,6.49,6.82,7.15,7.33,7.32,7.24,7.18,7.13,7.05,6.96,6.97,7.11,7.11,7.1,6.99,6.89,6.73,6.53,6.37,6.17,6.06,5.98,5.99,5.92,5.84],"hr":[128.4,132.8,133.5,133.5,134.7,141.6,153.7,138.0,137.1,131.4,131.1,130.2,130.6,125.2,131.8,143.5,135.6,135.3,135.9,131.4,127.9,129.5,123.1,124.7,123.5,127.6,130.5,125.2,126.9],"hrv":[33.3,37.8,34.2,34.9,28.9,34.0,33.2,32.8,34.9,39.9,33.4,37.3,42.6,36.5,32.2,35.8,37.1,33.4,32.3,33.5,33.2,36.2,36.6,36.1,34.1,31.5,34.7,33.4,35.4],"skin":[35.67,35.64,35.97,35.71,35.92,36.44,36.46,35.93,35.14,35.09,35.26,35.31,35.51,35.6,35.55,36.26,35.43,35.26,34.91,34.53,34.51,34.51,34.68,34.49,34.82,34.9,34.7,34.2,34.32],"spo2":[97.7,97.9,98.0,97.9,97.7,97.5,97.7,97.5,97.6,97.7,97.8,97.7,97.6,97.4,97.6,97.6,97.5,97.4,97.7,97.7,98.1,97.6,97.9,97.6,97.6,97.7,97.6,97.6,97.5],"tier":"ssssssfssssssssssssssssssssss","driver":"hhhffhhffffffffhffffffffffeee"}}},
+  critical: {"case_name":"Critical worker","seed":4,"width_m":40,"height_m":25,"ambient_baseline_c":31.8,"machines":[{"name":"M1-welding","x":30.87,"y":5.67,"type":"welding"},{"name":"M2-furnace","x":17.5,"y":18.57,"type":"furnace"},{"name":"M3-packaging","x":8.4,"y":14.79,"type":"packaging"},{"name":"M4-cnc","x":19.92,"y":12.37,"type":"cnc"},{"name":"M5-boiler","x":20.8,"y":15.46,"type":"boiler"},{"name":"M6-cnc","x":19.7,"y":16.19,"type":"cnc"},{"name":"M7-compressor","x":8.87,"y":11.66,"type":"compressor"},{"name":"M8-packaging","x":33.83,"y":10.03,"type":"packaging"}],"walls":[{"x1":21.81,"y1":0,"x2":21.81,"y2":14.56},{"x1":0,"y1":15.4,"x2":20.52,"y2":15.4}],"anchors":[{"name":"WBGT-1","x":15.54,"y":9.31},{"name":"WBGT-2","x":37.01,"y":11.02},{"name":"WBGT-3","x":19.99,"y":22.08}],"grid_nx":81,"grid_ny":51,"grid_res":0.5,"temp_grid":{"lo":31.6,"step":0.1,"b64":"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"},"rh_grid":{"lo":20.8,"step":0.2,"b64":"paSkpamrqqinpqWkoqKipKampaKgoKChoaKjpaalop6eoaSkoqCenqCioqGqqKWko6KipaampaKfm5mYmJqampqam5ubm5iWlpmdoqCelpCOpqWlpaiqqqiopqWko6KipKWmpaKgnqChoqKipKWloZ+eoKOjoZ+dnZ6goqGqqKakoqGipKWmpKCcmJeWl5iYmJiYmZqamZiXmJqeoZyclZGOqKempqeoqKiopqWko6Oio6SlpaKgnqChoqGhoqSjoZ+foKGhoJ6cm5yfoaKsqqakoaChpKWkoZ2YlpOUlZaVlJSVlpeXlpaYmp2TlJWVk5KRqKinpqamp6enpaSjpKSjo6SlpaOgnp+hoaGgoKGhoJ+eoKCgnp2bmpqdoKGsqaakoaChoqOin5qWkpCQkpOSkZCRk5SUk5SYnJ6SkpGSkpOUqKempaWlpaalpKOipKSko6OkpKKgnqChoaCgn6Cgnp2dnZ6enpyamJianZ6qqKWkoaGhoqGgnJiTj42NjpCPjo2OkJGRkZKXjpGRkJCQkZOVpqWlpKSkpaWkoqGipKWkoqKioaCfnqChoaGgn5+enJubnJydnZuamJiZmpuop6WkoqGhoaCempaRjImIiYqKiYiJjI2OjpGWjI6Ojo6QkZOUpaWlpaSkpKSioKCipaWjoaCfn56enqChoaGhoKCem5qam5ucnJuamJiZmZmnpqWlo6KhoKCdmpWQioaEhISDgoOEh4mKjICGiYuMjY6QkZKTpaWlpaSkpKOhoKCipKOgnp2dnZ2cnZ2foKGhoqGfm5mZmpubm5uampqYmJimpaWlpKKhoJ6cmJONhoB9fHt7e3x/goSHi36DhoiKjI6QkJGSpKWlpaSkpKSioKChoaCdm5ucnZybm5ucnqChoqKfmpiYmpqam5ubm5qYl5ampqWlpKKgnpyal5GKgnt3dHJxcnV5fIBxdnyBhIaIioyOkJGSpKSkpKSlpaSioJ6enp2bmpudnZyamZqbnJ2goaGempeYmZqampqbm5qYlpWnpqWlpKKfm5qYlZCHfnZwbGhmaW5zeHxudXt/goWGiIqMjpCSpKKio6WlpaShnp2cnJyampudnJqYmJiam5ydn6CdmJaYmpqZmJiampqYlZSmpaWlpKKempiWko6Fe3JrZF1aYGduX2Vrc3p+goSGhoiKjJCSpKOjpKSlpKKgnZubm5uampucm5iWlpeZmpqanJ2bmJaYmpmXlpaYmJiWlJKlpaSlpaOfmpaUkYyEenFoXlJNWmRsXWRqcXh9gYSGhoeJjJCToqKjpKOioaCgnZyampqYmJqamZeWlZaYmJiYmpqamJeYmZiVlJSWlpaUkpCko6SlpqWgm5aTkIyEe3JpYFVRWk5XXWRqcXd7f4KEhoeKjpKUoKChoaGgnp6enpybmpiXl5iXlpWUlJaXmJeXmJiYl5aWlpaTk5OUlJOSkI6jo6Smp6ahnJeTkYyGfXVuZ2BeYVBXXmZscnZ6fX+ChYiMkJKUnp6foJ+enZydnZyamJeWlpaVk5KSk5SWlpaWlpaWlpaVlJKSkpOTk5KQjoykpKSlp6ajnZiUko6IgHlzXFlOUFJYX2duc3Z4enx/hIiMj5GSnZ6enp6enZycm5qYl5aWlpSTkZCQkZKTlJWUlJWVlpSTkZCQkJGSkZCOjIylpaSlpaakoJqWlJGMhX56YV9UVFZaX2duc3R2eHt/hIeKjI6Qnp6fn56enZybmpiWlpWVlJOQjo6Oj5CRkpKTk5OTlJOSkI+Pj4+Pj46MjIyopaSjpKWkoZ2alpOQiWpnWlhYWFpcYGdscHJ0eHyAhIeJi4yOnp+goJ6enZyamJeWlJOTkpCOjIyMjY6Oj5CRkZKSkpKQjo6OjoyMjIuKiouqpqSioqSjoaCcmpaSjW1rXFxcXF1fYmZqbXBzeH2BhIeIioyMoKCgoJ6dm5qamJaUkpGQj42LiYmJioqKjI2PkJCQkJCPjYyMjIqJiIeHiImqqKSioqKioaCenJl1cV9fYGBfX2BhY2RmaW1yeH2ChYeJioyMoaGhoJ2cmpqYl5WSkI6NjImHhoaGhoaGiIqMjo+Pj46Ni4mJiYeFhISEhoarqKWko6KgoKCgnpt1cmBhY2NjY2RkY2JiZmtxeH2ChYeIioyMoaGgoJ2bmpmYlpKQjoyKiISCgYKCgoKDhYiKjI2Njo2LiIeGhIKAgIGCgoSrqKalpKGfnp+gZGRhYGBiZGVlZWZlZGBfZmxyeH6ChIaHiYuMoKCgoJ6cmpiWko+MjIqIhIB8ent9f4CChIaJiouMjIyJh4WEgHx6enx+f4CrqaimpKCenp+gYGFfXl9iZGZmZ2dnZmRkaW90en6ChISGh4qMpKSen5+dmpaTkIyKiYiGgnt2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JSYnKCgqLTI3Oz5AQ0dKTVBTWF5jZ2lqbG5xc3R1eHp8f4KEh4iIh4eJjI6QjIyKiIaCgoKAfXh2dXRxbWlkYFxaVlFKREA+PDo1MS4sKyoqKissLCwtMTY7PkFDRkhLTlFVWmBlaWtsbXBydHR1d3p+gIKEhoiIiImKjI2OjIyLiYaDgoKBfXp4dnVxbmlmYl9cWlZRSkZCQD47NzQyMC4uLzAxMTEzNjs/QkRGSEpNUFRYXWJnamxubnBzdXV2eHyAgoOEhoeIiYuMjI6OjIuKiIaEg4OCf3x6eHVxbmpnZGFeXFpWUUtGQ0JAPjo3NTQ0NDQ1Njg5PD9CRUdJS05QU1dcYGVpbG5ub3Bzdnh5e36ChISFhoeIiYyOjo+QjIyKiIaEhISCgH58enZybmtoZWJgXlxaVE9KSEZFQj88Ojk5OTk5Oz5AQkNGSEpMTlJUVlpeYmZpbG5wcXFzd3p9foKEhoaGh4eIiYuNj5GSjoyLiYiHhoSEgoB+endzcGxpZmRhYF5aVlJPTUtJRkNBQD8+Pjw9P0NGR0hJS01QUlRXWVxgZGdqbG5xc3R1eHx/goSGh4iHh4eHiImMj5OWjo6NjIqJh4aEhIJ/e3h1cm5qZ2RjYmBcWFRSUVBMSUhGRkRDQUBAQ0hLS0tMT1JUVVdaW11hZmhrbHBzdXZ3en2AgoWHiYmIh4eHiIiLj5SY"},"worker":{"worker_id":"W001","age":56,"acgih_hr_ceiling_bpm":124,"exposure_group":"welding","home_machine":"M1-welding","fatigue_debt_score":6.38,"previous_shifts":[{"days_ago":6,"hours_worked":10.0,"rest_gap_hours_before_next":8.1},{"days_ago":5,"hours_worked":9.0,"rest_gap_hours_before_next":11.1},{"days_ago":4,"hours_worked":9.2,"rest_gap_hours_before_next":8.2},{"days_ago":3,"hours_worked":9.4,"rest_gap_hours_before_next":13.7},{"days_ago":2,"hours_worked":11.4,"rest_gap_hours_before_next":13.9},{"days_ago":1,"hours_worked":9.8,"rest_gap_hours_before_next":8.5}],"ts":{"t":[0,15,30,45,60,75,90,105,120,135,150,165,180,195,210,225,240,255,270,285,300,315,330,345,360,375,390,405,420,435,450,465,480,495,510,525,540,555,570,585,600,615],"x":[30.55,29.36,27.85,26.43,27.71,25.68,25.59,24.35,24.17,23.23,22.39,23.01,22.87,23.3,23.92,24.03,24.01,24.15,22.11,22.16,22.3,24.32,25.79,26.52,23.35,22.02,21.95,22.69,23.68,24.12,24.45,24.2,26.49,25.96,25.43,26.64,38.61,39.53,40.0,40.0,39.55,39.92],"y":[5.5,6.96,9.43,11.65,10.65,8.36,9.32,10.53,8.75,7.32,8.82,8.78,10.07,11.03,9.33,9.55,9.25,8.15,10.14,12.85,13.6,13.44,13.76,12.4,12.09,13.57,13.56,14.51,13.58,13.55,12.89,14.04,14.3,16.29,15.25,16.05,4.21,4.41,4.45,5.69,5.96,5.69],"temp":[37.99,35.01,35.28,38.53,37.66,32.19,32.14,32.09,32.01,31.85,31.93,32.0,32.0,32.08,32.02,32.02,32.01,31.95,31.88,31.8,31.89,41.86,40.34,39.27,32.05,31.9,31.9,32.04,31.88,42.46,41.47,42.91,39.99,41.0,41.38,40.39,32.87,32.72,32.65,32.66,32.85,32.66],"rh":[37.3,43.9,44.2,38.6,40.2,53.1,52.7,52.9,53.3,53.6,54.3,53.6,54.1,53.8,53.4,53.4,53.3,53.6,55.0,54.4,53.7,34.4,36.6,37.7,53.6,53.9,53.9,53.4,53.9,33.8,35.2,32.9,37.2,34.9,34.9,36.0,49.3,49.7,50.1,50.3,50.0,50.3],"exertion":[0.46,0.49,0.54,0.57,0.55,0.49,0.47,0.48,0.47,0.44,0.45,0.47,0.5,0.56,0.61,0.63,0.58,0.51,0.48,0.53,0.58,0.57,0.51,0.46,0.45,0.47,0.52,0.58,0.61,0.58,0.54,0.51,0.49,0.5,0.53,0.54,0.55,0.56,0.58,0.59,0.62,0.64],"acute":[0.49,0.78,1.06,1.46,1.75,1.73,1.7,1.68,1.64,1.6,1.57,1.56,1.56,1.6,1.64,1.69,1.71,1.69,1.66,1.65,1.67,2.13,2.43,2.61,2.43,2.28,2.18,2.13,2.09,2.52,2.82,3.13,3.25,3.4,3.57,3.66,3.41,3.19,3.01,2.87,2.77,2.68],"chronic":[3.75,3.68,3.6,3.53,3.46,3.39,3.32,3.26,3.19,3.13,3.07,3.0,2.94,2.88,2.83,2.77,2.72,2.66,2.61,2.56,2.5,2.45,2.41,2.36,2.31,2.26,2.22,2.17,2.13,2.09,2.05,2.01,1.97,1.93,1.89,1.85,1.81,1.78,1.74,1.71,1.67,1.64],"strain":[4.24,4.46,4.66,4.99,5.21,5.12,5.02,4.93,4.84,4.73,4.63,4.56,4.51,4.48,4.47,4.46,4.43,4.35,4.27,4.21,4.17,4.58,4.83,4.96,4.74,4.55,4.4,4.3,4.22,4.61,4.87,5.13,5.22,5.33,5.45,5.51,5.22,4.97,4.75,4.57,4.44,4.32],"hr":[125.9,127.5,128.9,129.0,129.1,124.3,119.5,125.5,115.6,116.0,119.7,115.4,118.6,121.7,123.6,123.8,122.4,120.2,114.1,115.0,123.3,137.9,137.1,135.3,115.0,121.2,119.2,118.5,121.4,142.7,134.7,139.9,140.5,136.7,141.2,139.0,124.9,127.7,124.8,127.2,128.5,120.0],"hrv":[52.4,55.1,56.1,50.7,52.4,52.9,56.3,56.0,55.2,56.8,57.3,54.5,56.5,55.4,53.4,54.0,56.0,55.0,60.5,51.8,50.8,52.7,56.0,51.5,57.0,57.8,49.6,51.7,52.8,50.6,52.1,53.2,51.5,53.4,49.8,49.7,55.2,53.1,53.4,50.7,52.8,52.6],"skin":[34.4,33.76,33.6,34.73,34.6,33.36,33.12,33.03,33.02,32.78,32.92,32.74,33.12,33.01,33.16,32.92,33.11,32.95,33.0,32.93,33.06,35.34,35.02,34.86,33.15,32.97,33.24,33.15,32.97,35.41,35.25,35.59,35.04,35.21,35.62,35.09,33.07,33.28,33.18,33.27,33.2,33.15],"spo2":[98.4,98.0,98.4,97.9,98.1,98.2,98.6,98.0,98.2,98.0,98.5,98.4,98.2,98.2,98.6,98.3,98.1,98.2,98.4,98.2,98.5,98.2,98.2,98.0,98.7,98.2,98.1,98.5,98.0,98.4,98.0,98.1,98.3,98.3,98.2,98.2,98.1,98.5,98.6,98.0,98.1,98.2],"tier":"fcccccsfsssssssssssssfccsssssfcccccccccccs","driver":"eeeeeffffffeeeeeeeeeeeeffeeeehhhfhhfeeeeee"}}}
+};
+
+/* ---------- constants ---------- */
+const TEMP_RANGE = [28, 45];   // fixed colour scale, °C (same for every case)
+const RH_RANGE   = [20, 70];   // fixed colour scale, % RH
+const PRESET_HR  = 140;        // illustrative population preset (180 − 40)
+const STEP_MIN   = 15;
+const FC = { beta:2.7, pMove:0.2, reach:3, sigma:3.1, thr:0.5, horizons:[1,2,4] };
+const TIER_ORDER = { safe:0, fatigued:1, critical:2 };
+const TIER = {
+  safe:     { label:'SAFE', icon:'✓', fill:'--safe', ink:'--safe-ink', bg:'--safe-bg' },
+  fatigued: { label:'FATIGUED: NOTIFY SUPERVISOR', short:'FATIGUED', icon:'▲', fill:'--warn', ink:'--warn-ink', bg:'--warn-bg' },
+  critical: { label:'CRITICAL: ESCALATE TO OHC', short:'CRITICAL', icon:'✖', fill:'--crit', ink:'--crit-ink', bg:'--crit-bg' },
+};
+const DRIVER = { heat:'heat exposure', exertion:'physical exertion', fatigue:'accumulated fatigue' };
+// ACGIH TLV screening table, WBGT °C, acclimatised. Columns = share of each hour spent working.
+const TLV = {
+  light:     [31.0, 31.0, 32.0, 32.5],
+  moderate:  [28.0, 29.0, 30.0, 31.5],
+  heavy:     [null, 27.5, 29.0, 30.5],
+  'very heavy':[null, null, 28.0, 30.0],
+};
+const REGIME = [
+  { share:'75–100% work', cycle:'continuous work (up to 15 min rest per hour)' },
+  { share:'50–75% work',  cycle:'45 min work / 15 min rest each hour' },
+  { share:'25–50% work',  cycle:'30 min work / 30 min rest each hour' },
+  { share:'0–25% work',   cycle:'15 min work / 45 min rest each hour' },
+];
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function fmtT(min){ const h=Math.floor(min/60), m=Math.round(min%60); return h+'h '+String(m).padStart(2,'0')+'m'; }
+function fmtDur(min){ if(min<60) return min+' min'; const h=Math.floor(min/60), m=min%60; return h+' h'+(m? ' '+m+' min':''); }
+function erf(x){ const s=Math.sign(x); x=Math.abs(x); const t=1/(1+0.3275911*x);
+  const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x); return s*y; }
+const Phi = z => 0.5*(1+erf(z/Math.SQRT2));
+const fmtP = p => { const v=p*100; return v<1 ? '<1%' : v>99 ? '>99%' : v.toFixed(0)+'%'; };
+function wbgtEst(T, RH){ const e = RH/100*6.105*Math.exp(17.27*T/(237.7+T)); return 0.567*T + 0.393*e + 3.94; }
+function workload(ex){ return ex<0.40?'light' : ex<0.60?'moderate' : ex<0.80?'heavy' : 'very heavy'; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function decodeGrid(g){ const bin=atob(g.b64), a=new Float32Array(bin.length);
+  for(let i=0;i<bin.length;i++) a[i]=Math.round((g.lo + bin.charCodeAt(i)*g.step)*10)/10; return a; }
+
+/* ---------- per-case preparation (done once per case) ---------- */
+function prepare(D){
+  if(D._p) return D._p;
+  const P = {};
+  P.temp = decodeGrid(D.temp_grid); P.rh = decodeGrid(D.rh_grid);
+  const c = D.worker.ts, n = c.t.length;
+  const TCODE={s:'safe',f:'fatigued',c:'critical'}, DCODE={h:'heat',e:'exertion',f:'fatigue'};
+  P.ts = [];
+  for(let i=0;i<n;i++) P.ts.push({ t:c.t[i], x:c.x[i], y:c.y[i], temp:c.temp[i], rh:c.rh[i], exertion:c.exertion[i],
+    acute:c.acute[i], chronic:c.chronic[i], strain:c.strain[i], hr:c.hr[i], hrv:c.hrv[i], skin:c.skin[i], spo2:c.spo2[i],
+    tier:TCODE[c.tier[i]], driver:DCODE[c.driver[i]] });
+  const ceil = D.worker.acgih_hr_ceiling_bpm; P.ceil = ceil;
+  const ts = P.ts;
+
+  // alert state with recovery hold (2 consecutive readings below the ceiling to clear)
+  let prev='safe', below=0;
+  ts.forEach(r=>{
+    if(r.hr>=ceil){ below=0; r.alert = TIER_ORDER[r.tier]>=TIER_ORDER[prev] ? r.tier : prev; r.hold=false; }
+    else { below++; if(prev!=='safe' && below<2){ r.alert=prev; r.hold=true; } else { r.alert='safe'; r.hold=false; } }
+    prev = r.alert;
+  });
+
+  // environment + forecast (uses only data up to the current reading)
+  ts.forEach((r,i)=>{
+    r.wbgt = wbgtEst(r.temp, r.rh);
+    r.load = workload(r.exertion);
+    const hot = hotNearby(D, P.temp, r.x, r.y, FC.reach);
+    r.hotT = hot.p90; r.hotX = hot.x; r.hotY = hot.y;
+    const dT = Math.max(0, hot.p90 - r.temp);
+    const lvl = i>0 ? (r.hr + ts[i-1].hr)/2 : r.hr;
+    const aS = i>0 ? (r.acute - ts[Math.max(0,i-2)].acute)/Math.min(2,i) : 0;
+    r.fc = FC.horizons.map(h=>{
+      const pi = 1 - Math.pow(1-FC.pMove, h);
+      const mu = lvl + FC.beta*pi*dT + 4.0*aS*h;
+      const sg = FC.sigma*Math.sqrt(1+h);
+      return { h, min:h*STEP_MIN, mu, sg, p: 1 - Phi((ceil-mu)/sg) };
+    });
+    r.fcLevel = lvl; r.dT = dT;
+    r.P = Math.max(...r.fc.map(f=>f.p));
+    r.warn = r.P>=FC.thr && r.hr<ceil;
+    // attribution (stand-in for SHAP)
+    const s = { heat: Math.max(0,(r.temp - D.ambient_baseline_c - 2.5)/12.5), exertion: r.exertion, fatigue: r.strain/10 };
+    const others = Object.keys(s).filter(k=>k!==r.driver);
+    const mx = Math.max(...others.map(k=>s[k]));
+    if(s[r.driver] <= mx) s[r.driver] = mx + 0.01;
+    const sum = s.heat + s.exertion + s.fatigue;
+    r.attr = { heat:s.heat/sum, exertion:s.exertion/sum, fatigue:s.fatigue/sum };
+  });
+
+  // crossing episodes: conventional alert vs forecast warning
+  P.episodes = [];
+  ts.forEach((r,i)=>{
+    if(r.hr>=ceil && (i===0 || ts[i-1].hr<ceil)){
+      let j=i-1; while(j>=0 && ts[j].warn) j--;
+      const ws = j+1 < i ? j+1 : null;
+      P.episodes.push({ cross:i, warnStart:ws, lead: ws===null ? 0 : (i-ws)*STEP_MIN, atStart:i===0 });
+    }
+  });
+  P.unconfirmedWarn = ts.filter((r,i)=> r.warn && !P.episodes.some(e=> e.cross>i && e.cross-i<=4)).length;
+
+  P.counts = { safe:0, fatigued:0, critical:0 }; ts.forEach(r=>P.counts[r.tier]++);
+  P.alertCounts = { fatigued: ts.filter(r=>r.alert==='fatigued').length, critical: ts.filter(r=>r.alert==='critical').length };
+  P.abovePersonal = ts.filter(r=>r.hr>=ceil).length;
+  P.abovePreset = ts.filter(r=>r.hr>=PRESET_HR).length;
+  P.skinMax = Math.max(...ts.map(r=>r.skin));
+  const firstHour = ts.filter(r=>r.t<60).map(r=>r.hr).sort((a,b)=>a-b);
+  P.earlyHR = firstHour.length%2 ? firstHour[(firstHour.length-1)/2] : (firstHour[firstHour.length/2-1]+firstHour[firstHour.length/2])/2;
+  P.longDays = D.worker.previous_shifts.filter(s=>s.hours_worked>10).length;
+  D._p = P; return P;
+}
+
+function sampleGrid(D, grid, x, y){
+  const res=D.grid_res, nx=D.grid_nx, ny=D.grid_ny;
+  const fx=clamp(x/res,0,nx-1), fy=clamp(y/res,0,ny-1);
+  const x0=Math.floor(fx), y0=Math.floor(fy), x1=Math.min(nx-1,x0+1), y1=Math.min(ny-1,y0+1), tx=fx-x0, ty=fy-y0;
+  const g=(i,j)=>grid[j*nx+i];
+  return (g(x0,y0)*(1-tx)+g(x1,y0)*tx)*(1-ty) + (g(x0,y1)*(1-tx)+g(x1,y1)*tx)*ty;
+}
+function hotNearby(D, grid, x, y, R){
+  const res=D.grid_res, nx=D.grid_nx, ny=D.grid_ny, vals=[];
+  let best=-Infinity, bx=x, by=y;
+  const i0=Math.max(0,Math.floor((x-R)/res)), i1=Math.min(nx-1,Math.ceil((x+R)/res));
+  const j0=Math.max(0,Math.floor((y-R)/res)), j1=Math.min(ny-1,Math.ceil((y+R)/res));
+  for(let j=j0;j<=j1;j++) for(let i=i0;i<=i1;i++){
+    const dx=i*res-x, dy=j*res-y; if(dx*dx+dy*dy>R*R) continue;
+    const v=grid[j*nx+i]; vals.push(v); if(v>best){ best=v; bx=i*res; by=j*res; }
+  }
+  vals.sort((a,b)=>a-b);
+  return { p90: vals.length ? vals[Math.floor(0.9*(vals.length-1))] : sampleGrid(D,grid,x,y), x:bx, y:by };
+}
+function nearestMachine(D, x, y){
+  let best=null, bd=Infinity;
+  D.machines.forEach(m=>{ const d=Math.hypot(m.x-x, m.y-y); if(d<bd){ bd=d; best=m; } });
+  return { m:best, d:bd };
+}
+
+/* ---------- state ---------- */
+let DATA, P, currentCase='safe', step=0, mode='temp';
+let playing=false, timer=null, speed=1, lastRenderedStep=-1;
+
+/* ---------- colour scales (fixed, case-independent) ---------- */
+const TEMP_STOPS = [[0,[255,247,204]],[0.3,[254,204,120]],[0.55,[245,140,60]],[0.8,[218,62,38]],[1,[150,10,38]]];
+const RH_STOPS   = [[0,[240,246,255]],[0.5,[110,165,215]],[1,[10,50,112]]];
+function rampColor(stops, f){
+  f=clamp(f,0,1);
+  for(let k=1;k<stops.length;k++){
+    if(f<=stops[k][0]){ const [f0,a]=stops[k-1], [f1,b]=stops[k], m=(f-f0)/(f1-f0);
+      return [a[0]+(b[0]-a[0])*m, a[1]+(b[1]-a[1])*m, a[2]+(b[2]-a[2])*m]; }
+  }
+  return stops[stops.length-1][1];
+}
+function fieldColor(v){
+  return mode==='temp' ? rampColor(TEMP_STOPS,(v-TEMP_RANGE[0])/(TEMP_RANGE[1]-TEMP_RANGE[0]))
+                       : rampColor(RH_STOPS,(v-RH_RANGE[0])/(RH_RANGE[1]-RH_RANGE[0]));
+}
+function buildScaleLegend(){
+  const stops = mode==='temp'? TEMP_STOPS : RH_STOPS;
+  $('scale-bar').style.background = 'linear-gradient(90deg,'+stops.map(([f,c])=>`rgb(${c.map(Math.round).join(',')}) ${f*100}%`).join(',')+')';
+  $('scale-title').textContent = mode==='temp' ? 'Air temperature (°C)' : 'Relative humidity (%)';
+  const [lo,hi] = mode==='temp'? TEMP_RANGE : RH_RANGE;
+  const ticks = mode==='temp'? [28,32,36,40,45] : [20,30,40,50,60,70];
+  $('scale-ticks').innerHTML = ticks.map(v=>`<span style="left:${(v-lo)/(hi-lo)*100}%">${v}${mode==='temp' && v===45?'+':''}</span>`).join('');
+}
+
+/* ---------- canvas: crisp (devicePixelRatio) + cached field layer ---------- */
+const canvas=$('floor'), ctx=canvas.getContext('2d');
+let cssW=0, cssH=0, dpr=1, fieldCache=null, labelRects=[];
+const overlaps=(a,b)=> a.x0<b.x1 && a.x1>b.x0 && a.y0<b.y1 && a.y1>b.y0;
+function placeLabel(c, txt, cands, font, obstacles){
+  c.font=font; const w=c.measureText(txt).width+6, h=parseFloat(font.match(/(\d+(?:\.\d+)?)px/)[1])+5;
+  for(const [x,y] of cands){
+    const cx=clamp(x, w/2+2, cssW-w/2-2), cy=clamp(y, h/2+2, cssH-h/2-2);
+    const r={x0:cx-w/2, y0:cy-h/2, x1:cx+w/2, y1:cy+h/2, cx, cy};
+    if(!obstacles.some(o=>overlaps(o,r))) return r;
+  }
+  return null;
+}
+function sizeCanvas(){
+  dpr = Math.max(1, window.devicePixelRatio||1);
+  cssW = canvas.clientWidth || 600; cssH = cssW*DATA.height_m/DATA.width_m;
+  canvas.width = Math.round(cssW*dpr); canvas.height = Math.round(cssH*dpr);
+  fieldCache = null;
+}
+const mx = x => x/DATA.width_m*cssW;
+const my = y => cssH - y/DATA.height_m*cssH;
+function haloText(c, txt, x, y, font, align){
+  c.font = font; c.textAlign = align||'center'; c.textBaseline='middle';
+  c.lineJoin='round'; c.lineWidth=3.5; c.strokeStyle='rgba(255,255,255,0.92)'; c.strokeText(txt,x,y);
+  c.fillStyle='#111'; c.fillText(txt,x,y);
+}
+function buildFieldCache(){
+  const D=DATA, nx=D.grid_nx, ny=D.grid_ny, res=D.grid_res;
+  const grid = mode==='temp'? P.temp : P.rh;
+  const small=document.createElement('canvas'); small.width=nx; small.height=ny;
+  const sctx=small.getContext('2d'), img=sctx.createImageData(nx,ny);
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+    const c=fieldColor(grid[j*nx+i]), o=((ny-1-j)*nx+i)*4;
+    img.data[o]=c[0]; img.data[o+1]=c[1]; img.data[o+2]=c[2]; img.data[o+3]=255;
+  }
+  sctx.putImageData(img,0,0);
+  const off=document.createElement('canvas'); off.width=canvas.width; off.height=canvas.height;
+  const o=off.getContext('2d'); o.setTransform(dpr,0,0,dpr,0,0);
+  o.imageSmoothingEnabled=true; o.imageSmoothingQuality='high';
+  const sx=cssW/D.width_m, sy=cssH/D.height_m;
+  o.drawImage(small, -0.5*res*sx, -0.5*res*sy, nx*res*sx, ny*res*sy);
+  // walls
+  o.strokeStyle='#111'; o.lineWidth=4; o.lineCap='round';
+  D.walls.forEach(w=>{ o.beginPath(); o.moveTo(mx(w.x1),my(w.y1)); o.lineTo(mx(w.x2),my(w.y2)); o.stroke(); });
+  // WBGT sensors
+  D.anchors.forEach(a=>{ const x=mx(a.x), y=my(a.y);
+    o.fillStyle='#2aa7e0'; o.strokeStyle='#111'; o.lineWidth=1.2;
+    o.beginPath(); o.moveTo(x,y-7); o.lineTo(x+7,y+6); o.lineTo(x-7,y+6); o.closePath(); o.fill(); o.stroke(); });
+  // machines + type labels (placed to avoid each other, machines and sensors)
+  const fs = cssW<520 ? 9.5 : 11;
+  const obstacles = D.machines.map(m=>({x0:mx(m.x)-8, y0:my(m.y)-8, x1:mx(m.x)+8, y1:my(m.y)+8}))
+    .concat(D.anchors.map(a=>({x0:mx(a.x)-8, y0:my(a.y)-8, x1:mx(a.x)+8, y1:my(a.y)+7})));
+  labelRects=[];
+  const ordered = D.machines.slice().sort((a,b)=> (b.name===D.worker.home_machine) - (a.name===D.worker.home_machine));
+  ordered.forEach(m=>{
+    const x=mx(m.x), y=my(m.y), home = m.name===D.worker.home_machine, s = home?7:6;
+    o.fillStyle='#fff'; o.strokeStyle='#111'; o.lineWidth=home?2.5:1.5;
+    o.fillRect(x-s,y-s,2*s,2*s); o.strokeRect(x-s,y-s,2*s,2*s);
+  });
+  ordered.forEach(m=>{
+    const x=mx(m.x), y=my(m.y), home = m.name===D.worker.home_machine, s = home?7:6;
+    const label = home ? `${m.type} · ${D.worker.worker_id} station` : m.type;
+    const font = `${home?'700':'600'} ${fs}px system-ui, sans-serif`;
+    o.font=font; const w=o.measureText(label).width;
+    const d=s+9, cands = home ? [[x,y-d],[x,y+d],[x+s+6+w/2,y],[x-s-6-w/2,y],[x,y-d-14],[x,y+d+14]]
+                              : [[x,y+d],[x,y-d],[x+s+6+w/2,y],[x-s-6-w/2,y],[x,y+d+14],[x,y-d-14]];
+    const r = placeLabel(o, label, cands, font, obstacles.concat(labelRects)) || (()=>{ const [cx,cy]=cands[0]; return {x0:cx-w/2,y0:cy-8,x1:cx+w/2,y1:cy+8,cx,cy}; })();
+    labelRects.push(r);
+    haloText(o, label, r.cx, r.cy, font);
+  });
+  fieldCache=off;
+}
+function drawFloor(){
+  if(!fieldCache) buildFieldCache();
+  ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(fieldCache,0,0);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const ts=P.ts, cur=ts[step];
+  // forecast reach ring
+  const rpx = FC.reach/DATA.width_m*cssW;
+  ctx.setLineDash([4,3]); ctx.lineWidth = cur.warn? 2 : 1.2;
+  ctx.strokeStyle = cur.warn ? 'rgba(150,80,0,0.95)' : 'rgba(17,17,17,0.55)';
+  ctx.beginPath(); ctx.arc(mx(cur.x),my(cur.y),rpx,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);
+  const wx=mx(cur.x), wy=my(cur.y), workerBox={x0:wx-13,y0:wy-13,x1:wx+13,y1:wy+13};
+  const dyn=[workerBox];
+  if(cur.warn && cur.dT>1){
+    const hx=mx(cur.hotX), hy=my(cur.hotY);
+    ctx.fillStyle='rgba(150,10,38,0.95)'; ctx.strokeStyle='#fff'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(hx,hy,4,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    const txt=`${cur.hotT.toFixed(0)} °C pocket`, f='700 10.5px system-ui, sans-serif'; ctx.font=f; const w=ctx.measureText(txt).width;
+    const side = hx>=wx ? 1 : -1;
+    const r=placeLabel(ctx, txt, [[hx+side*(w/2+8),hy],[hx,hy-12],[hx,hy+12],[hx-side*(w/2+8),hy]], f, labelRects.concat(dyn));
+    if(r){ haloText(ctx, txt, r.cx, r.cy, f); dyn.push(r); }
+  }
+  // path so far (halo + line)
+  ctx.lineJoin='round'; ctx.lineCap='round';
+  for(const [w,c] of [[4.5,'rgba(255,255,255,0.75)'],[2,'rgba(17,17,17,0.85)']]){
+    ctx.lineWidth=w; ctx.strokeStyle=c; ctx.beginPath();
+    for(let i=0;i<=step;i++){ const x=mx(ts[i].x), y=my(ts[i].y); i? ctx.lineTo(x,y) : ctx.moveTo(x,y); }
+    ctx.stroke();
+  }
+  // worker
+  const x=mx(cur.x), y=my(cur.y);
+  ctx.beginPath(); ctx.arc(x,y,9,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.fill();
+  ctx.lineWidth=3.5; ctx.strokeStyle=css(TIER[cur.alert].fill); ctx.stroke();
+  ctx.lineWidth=1; ctx.strokeStyle='#111'; ctx.beginPath(); ctx.arc(x,y,11,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle='#111'; ctx.font='900 10px system-ui, sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText(TIER[cur.alert].icon, x, y+0.5);
+  { const f='700 11px system-ui, sans-serif';
+    const r=placeLabel(ctx, DATA.worker.worker_id, [[x,y+20],[x,y-20],[x+30,y],[x-30,y]], f, labelRects.concat(dyn.slice(1))) || {cx:x, cy:y+20};
+    haloText(ctx, DATA.worker.worker_id, r.cx, r.cy, f); }
+  canvas.setAttribute('aria-label', `Factory floor ${mode==='temp'?'temperature':'humidity'} map. Worker ${DATA.worker.worker_id} at ${cur.x.toFixed(1)} m, ${cur.y.toFixed(1)} m; local ${cur.temp.toFixed(1)} °C, ${cur.rh.toFixed(0)}% RH; status ${TIER[cur.alert].label}.`);
+}
+
+/* floor hover tooltip */
+function floorTip(ev){
+  const rect=canvas.getBoundingClientRect();
+  const px=ev.clientX-rect.left, py=ev.clientY-rect.top;
+  if(px<0||py<0||px>rect.width||py>rect.height){ $('tip').hidden=true; return; }
+  const x=px/rect.width*DATA.width_m, y=(1-py/rect.height)*DATA.height_m;
+  const T=sampleGrid(DATA,P.temp,x,y), RH=sampleGrid(DATA,P.rh,x,y);
+  let extra='';
+  const nm=nearestMachine(DATA,x,y);
+  if(nm.d<1.6) extra=`<br>${esc(nm.m.name)} (${esc(nm.m.type)})`;
+  DATA.anchors.forEach(a=>{ if(Math.hypot(a.x-x,a.y-y)<1.3) extra=`<br>${esc(a.name)} sensor`; });
+  const tip=$('tip');
+  tip.innerHTML=`<b>${T.toFixed(1)} °C</b> · ${RH.toFixed(0)}% RH<br>est. WBGT ${wbgtEst(T,RH).toFixed(1)} °C<br><span style="color:var(--ink-faint)">x ${x.toFixed(1)} m, y ${y.toFixed(1)} m</span>${extra}`;
+  tip.hidden=false;
+  const tw=tip.offsetWidth, th=tip.offsetHeight;
+  tip.style.left = (px+14+tw > rect.width ? px-14-tw : px+14)+'px';
+  tip.style.top  = clamp(py-th/2, 0, rect.height-th)+'px';
+}
+canvas.addEventListener('pointermove', floorTip);
+canvas.addEventListener('pointerdown', floorTip);
+canvas.addEventListener('pointerleave', ()=>{ $('tip').hidden=true; });
+
+/* ---------- timeline ---------- */
+function buildTimeline(){
+  const ts=P.ts, n=ts.length;
+  $('tl-alert').innerHTML = ts.map((r,i)=>`<div class="t-${r.alert}${r.hold?' t-hold':''}" data-i="${i}" title="${fmtT(r.t)} · ${TIER[r.alert].short||'SAFE'}${r.hold?' (held)':''}"></div>`).join('');
+  $('tl-rule').innerHTML  = ts.map((r,i)=>`<div class="t-${r.tier}" data-i="${i}" title="${fmtT(r.t)} · rule: ${TIER[r.tier].short||'SAFE'} · HR ${r.hr.toFixed(0)}"></div>`).join('');
+  $('tl-fc').innerHTML    = ts.map((r,i)=>`<div class="${r.warn?'t-fc':'t-none'}" data-i="${i}" title="${fmtT(r.t)} · P(cross ≤ 60 min) ${fmtP(r.P)}"></div>`).join('');
+  const total = n*STEP_MIN, hours = Math.ceil(total/60);
+  let tk=''; for(let h=0;h<=hours;h++){ const m=h*60; if(m>total) break; tk+=`<span style="left:${m/total*100}%">${h}h</span>`; }
+  $('tl-ticks').innerHTML = tk;
+  let ev='';
+  P.episodes.forEach(e=>{
+    ev+=`<button type="button" class="ev conv" style="left:${(e.cross+0.5)/n*100}%" data-i="${e.cross}" title="Conventional alert at ${fmtT(ts[e.cross].t)}" aria-label="Conventional alert at ${fmtT(ts[e.cross].t)}">▼</button>`;
+    if(e.warnStart!==null) ev+=`<button type="button" class="ev warned" style="left:${(e.warnStart+0.5)/n*100}%" data-i="${e.warnStart}" title="System warned at ${fmtT(ts[e.warnStart].t)}, ${e.lead} min earlier" aria-label="System warned at ${fmtT(ts[e.warnStart].t)}">◆</button>`;
+  });
+  $('tl-events').innerHTML = ev;
+}
+function tlSeek(ev){
+  const el = ev.currentTarget, rect = el.getBoundingClientRect();
+  const i = clamp(Math.floor((ev.clientX-rect.left)/rect.width*P.ts.length), 0, P.ts.length-1);
+  seek(i);
+}
+['tl-alert','tl-rule','tl-fc'].forEach(id=> $(id).addEventListener('click', tlSeek));
+$('tl-events').addEventListener('click', ev=>{ const b=ev.target.closest('[data-i]'); if(b) seek(+b.dataset.i); });
+function placeCursor(){
+  const n=P.ts.length, alert=$('tl-alert');
+  const wrapRect=$('tl-wrap').getBoundingClientRect(), r=alert.getBoundingClientRect();
+  $('tl-cursor').style.left = (r.left - wrapRect.left + (step+0.5)/n*r.width)+'px';
+}
+
+/* ---------- HR chart (SVG) ---------- */
+let chartGeom=null;
+function renderChart(){
+  const svg=$('hrchart'), W=$('chart-wrap').clientWidth||600, H=270;
+  const m={l:44, r:12, t:24, b:26};
+  const ts=P.ts, n=ts.length, ceil=P.ceil, cur=ts[step];
+  const tMax = ts[n-1].t + 60;
+  let lo = Math.min(...ts.map(r=>r.hr), ceil) - 6, hi = Math.max(...ts.map(r=>r.hr), ceil, PRESET_HR, ...ts.map(r=>Math.max(...r.fc.map(f=>f.mu+f.sg)))) + 6;
+  lo = Math.floor(lo/10)*10; hi = Math.ceil(hi/10)*10;
+  const X = t => m.l + t/tMax*(W-m.l-m.r);
+  const Y = v => m.t + (1-(v-lo)/(hi-lo))*(H-m.t-m.b);
+  chartGeom = {X, m, W, tMax};
+  let s='';
+  // warning shading
+  ts.forEach(r=>{ if(r.warn) s+=`<rect x="${X(r.t)}" y="${m.t}" width="${X(r.t+STEP_MIN)-X(r.t)}" height="${H-m.t-m.b}" fill="var(--warnshade)"/>`; });
+  // grid + y axis
+  for(let v=lo; v<=hi; v+=10){ s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--grid)"/>`;
+    s+=`<text x="${m.l-6}" y="${Y(v)+3.5}" font-size="10.5" text-anchor="end" fill="var(--ink-faint)">${v}</text>`; }
+  for(let h=0; h*60<=tMax; h++){ const x=X(h*60);
+    s+=`<line x1="${x}" x2="${x}" y1="${H-m.b}" y2="${H-m.b+4}" stroke="var(--axis)"/><text x="${x}" y="${H-m.b+15}" font-size="10.5" text-anchor="middle" fill="var(--ink-faint)">${h}h</text>`; }
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--axis)"/>`;
+  s+=`<text x="0" y="10" font-size="10.5" text-anchor="start" fill="var(--ink-dim)">bpm</text>`;
+  // preset + ceiling lines
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(PRESET_HR)}" y2="${Y(PRESET_HR)}" stroke="var(--ink-faint)" stroke-width="1.5" stroke-dasharray="1.5 3"/>`;
+  s+=`<text x="${W-m.r-2}" y="${Y(PRESET_HR)-5}" font-size="10.5" text-anchor="end" fill="var(--ink-dim)">preset ${PRESET_HR}</text>`;
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(ceil)}" y2="${Y(ceil)}" stroke="var(--crit)" stroke-width="2" stroke-dasharray="5 3"/>`;
+  s+=`<text x="${W-m.r-2}" y="${Y(ceil)+(Math.abs(Y(ceil)-Y(PRESET_HR))<14 && ceil<PRESET_HR ? 13 : -5)}" font-size="10.5" font-weight="700" text-anchor="end" fill="var(--crit-ink)">ceiling ${ceil} (180 − ${DATA.worker.age})</text>`;
+  // HR line: past solid, future faded
+  const pts = ts.map(r=>`${X(r.t)},${Y(r.hr)}`);
+  s+=`<polyline points="${pts.slice(step).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" opacity="0.28"/>`;
+  s+=`<polyline points="${pts.slice(0,step+1).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  // markers (shape by rule tier; past only)
+  ts.forEach((r,i)=>{ if(i>step || r.tier==='safe') return;
+    const x=X(r.t), y=Y(r.hr), f=`var(${TIER[r.tier].fill})`;
+    s+= r.tier==='fatigued' ? `<path d="M${x} ${y-6} L${x+5.5} ${y+4} L${x-5.5} ${y+4} Z" fill="${f}" stroke="var(--panel)" stroke-width="1.5"/>`
+                            : `<rect x="${x-4.5}" y="${y-4.5}" width="9" height="9" fill="${f}" stroke="var(--panel)" stroke-width="1.5"/>`; });
+  // episode markers (conventional vs predictive)
+  P.episodes.forEach(e=>{
+    const xc=X(ts[e.cross].t);
+    s+=`<text x="${xc}" y="${m.t-6}" font-size="11" text-anchor="middle" fill="var(--crit-ink)">▼</text>`;
+    if(e.warnStart!==null){ const xw=X(ts[e.warnStart].t);
+      s+=`<line x1="${xw}" x2="${xc}" y1="${m.t-10}" y2="${m.t-10}" stroke="var(--warn)" stroke-width="2"/>`;
+      s+=`<text x="${xw}" y="${m.t-6}" font-size="11" text-anchor="middle" fill="var(--warn-ink)">◆</text>`; }
+  });
+  // forecast band + line from the current reading
+  const fpts=[[cur.t,cur.fcLevel,0], ...cur.fc.map(f=>[cur.t+f.min,f.mu,f.sg])];
+  const up=fpts.map(([t,mu,sg])=>`${X(t)},${Y(mu+sg)}`), dn=fpts.slice().reverse().map(([t,mu,sg])=>`${X(t)},${Y(mu-sg)}`);
+  s+=`<polygon points="${up.concat(dn).join(' ')}" fill="var(--fc-band)"/>`;
+  s+=`<polyline points="${fpts.map(([t,mu])=>`${X(t)},${Y(mu)}`).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="2 3"/>`;
+  const last=fpts[fpts.length-1];
+  s+=`<text x="${Math.min(X(last[0])+4, W-m.r-2)}" y="${Y(last[1])-8}" font-size="10.5" text-anchor="${X(last[0])+60>W?'end':'start'}" fill="var(--ink)">+60 min: ${last[1].toFixed(0)}</text>`;
+  // cursor
+  const xc=X(cur.t);
+  s+=`<line x1="${xc}" x2="${xc}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1" opacity="0.6"/>`;
+  s+=`<circle cx="${xc}" cy="${Y(cur.hr)}" r="5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"/>`;
+  s+=`<line id="ch-hover" x1="0" x2="0" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink-faint)" stroke-dasharray="2 2" visibility="hidden"/>`;
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+  svg.setAttribute('aria-label', `Heart rate over the shift. Now ${fmtT(cur.t)}: ${cur.hr.toFixed(0)} bpm against a ${ceil} bpm ceiling. Forecast in 60 minutes: ${cur.fc[2].mu.toFixed(0)} bpm.`);
+}
+function chartIndexAt(ev){
+  const svg=$('hrchart'), rect=svg.getBoundingClientRect(), {X,m,W,tMax}=chartGeom;
+  const px=(ev.clientX-rect.left)*(W/rect.width);
+  const t=(px-m.l)/(W-m.l-m.r)*tMax;
+  return clamp(Math.round(t/STEP_MIN), 0, P.ts.length-1);
+}
+$('hrchart').addEventListener('pointermove', ev=>{
+  if(!chartGeom) return;
+  const i=chartIndexAt(ev), r=P.ts[i], svg=$('hrchart'), rect=svg.getBoundingClientRect();
+  const hv=$('ch-hover'); if(hv){ const x=chartGeom.X(r.t); hv.setAttribute('x1',x); hv.setAttribute('x2',x); hv.setAttribute('visibility','visible'); }
+  const tip=$('chart-tip');
+  tip.innerHTML=`<b>${fmtT(r.t)}</b> · HR ${r.hr.toFixed(0)} bpm<br>Alert: ${TIER[r.alert].short||'SAFE'}${r.hold?' (held)':''} · rule: ${TIER[r.tier].short||'SAFE'}<br>Forecast P(cross ≤ 60 min): ${fmtP(r.P)}<br>${r.temp.toFixed(1)} °C · driver: ${DRIVER[r.driver]}`;
+  tip.hidden=false;
+  const px=ev.clientX-rect.left, tw=tip.offsetWidth;
+  tip.style.left=(px+12+tw>rect.width? px-12-tw : px+12)+'px'; tip.style.top='8px';
+});
+$('hrchart').addEventListener('pointerleave', ()=>{ $('chart-tip').hidden=true; const hv=$('ch-hover'); if(hv) hv.setAttribute('visibility','hidden'); });
+$('hrchart').addEventListener('click', ev=>{ if(chartGeom) seek(chartIndexAt(ev)); });
+
+/* ---------- explanations ---------- */
+function describeChange(i){
+  const ts=P.ts, r=ts[i], ceil=P.ceil;
+  if(i===0){
+    return r.alert==='safe'
+      ? `Shift start: heart rate ${r.hr.toFixed(0)} bpm, ${(ceil-r.hr).toFixed(0)} bpm below the ${ceil} bpm ceiling.`
+      : `The shift starts with heart rate already at ${r.hr.toFixed(0)} bpm, at or above the ${ceil} bpm ceiling. Carried-over fatigue (starting strain ${r.strain.toFixed(1)}/10) leaves little headroom.`;
+  }
+  const p=ts[i-1], A=TIER[p.alert].short||'SAFE', B=TIER[r.alert].short||'SAFE';
+  const dT = r.temp-p.temp;
+  const heat = Math.abs(dT)>=1 ? ` Local air ${p.temp.toFixed(1)} → ${r.temp.toFixed(1)} °C${dT>0?' (moved into a hotter spot)':' (moved somewhere cooler)'}.` : '';
+  if(p.alert!==r.alert){
+    if(r.alert==='fatigued') return `${A} → ${B}: heart rate rose ${p.hr.toFixed(0)} → ${r.hr.toFixed(0)} bpm and reached the ${ceil} bpm ceiling.${heat} Main driver: ${DRIVER[r.driver]}.`;
+    if(r.alert==='critical') return `${A} → ${B}: a second consecutive reading at or above ${ceil} bpm (${p.hr.toFixed(0)}, then ${r.hr.toFixed(0)}), so the strain is sustained for 30 min or more.${heat}`;
+    return `${A} → SAFE: a second consecutive reading below the ${ceil} bpm ceiling (${p.hr.toFixed(0)}, then ${r.hr.toFixed(0)} bpm) confirms recovery, so the alert clears.${heat}`;
+  }
+  if(r.hold && !p.hold) return `Still ${B}, but held: heart rate fell to ${r.hr.toFixed(0)} bpm, below the ceiling. The alert clears only after a second reading below it (30 min of recovery).${heat}`;
+  if(!r.hold && p.hold) return `Still ${B}: heart rate went back up to ${r.hr.toFixed(0)} bpm before recovery was confirmed, so the alert is not cleared.${heat}`;
+  if(r.tier!==p.tier && r.alert===p.alert) return `Rule changed (${TIER[p.tier].short||'SAFE'} → ${TIER[r.tier].short||'SAFE'}) but the alert stays ${B}.${heat}`;
+  if(r.warn && !p.warn) return `Status unchanged (${B}), but the forecast now expects a crossing within 60 min (P = ${fmtP(r.P)}).`;
+  return null;
+}
+function whyText(){
+  const own = describeChange(step);
+  if(own) return { head:'Why did this change?', text:own, fresh:true };
+  for(let i=step-1;i>=0;i--){ const d=describeChange(i); if(d) return { head:`No change this reading · last change at ${fmtT(P.ts[i].t)}`, text:d, fresh:false }; }
+  return { head:'No change yet', text:'—', fresh:false };
+}
+
+function tlvBand(wbgt, load){
+  const row=TLV[load];
+  let prevLim=null;
+  for(let k=0;k<4;k++){
+    if(row[k]===null) continue;
+    if(wbgt<=row[k]) return { k, band: prevLim===null ? `≤ ${row[k].toFixed(1)} °C` : `${prevLim.toFixed(1)}–${row[k].toFixed(1)} °C`, regime:REGIME[k] };
+    prevLim=row[k];
+  }
+  return { k:null, band:`above ${row[3].toFixed(1)} °C`, regime:null };
+}
+function recommendation(r){
+  const D=DATA, w=r.wbgt, band=tlvBand(w, r.load), nm=nearestMachine(D, r.x, r.y);
+  const items=[];
+  const envLine = band.regime
+    ? `Est. WBGT <b>${w.toFixed(1)} °C</b> with ${r.load} work is in the <b>${band.band}</b> band, so the ACGIH TLV allows <b>${band.regime.cycle}</b> (${band.regime.share}).`
+    : `Est. WBGT <b>${w.toFixed(1)} °C</b> is <b>${band.band}</b>, beyond the ACGIH TLV for ${r.load} work at <b>any</b> work–rest ratio. No continued work in this spot; reassign to a cooler zone.`;
+  const cause = {
+    heat: `Cause: <b>heat exposure</b> (${r.temp.toFixed(1)} °C air near ${esc(nm.m.name)}). Move the worker away from the ${esc(nm.m.type)}, or add shielding or ventilation.`,
+    exertion: `Cause: <b>physical exertion</b> (${r.load} workload, effort index ${r.exertion.toFixed(2)}). Slow the pace or rotate to a lighter task.`,
+    fatigue: `Cause: <b>accumulated fatigue</b> (fatigue debt ${D.worker.fatigue_debt_score}/10, ${P.longDays} of the last 6 shifts over 10 h). No overtime today; lengthen rest breaks.`,
+  }[r.driver];
+  const water = 'Hydrate: about 1 cup (≈240 mL) of water every 15–20 min.';
+  if(r.alert==='safe'){
+    items.push(band.regime ? `Continue work and routine monitoring.` : `Heart rate is within limits, but this spot is too hot for continued work.`,
+      envLine, cause.replace('Cause:','Main load now:'), water);
+    if(r.warn) items.unshift(`<b>Forecast warning:</b> crossing likely within 60 min. Take the next scheduled break now${r.dT>1?` and keep clear of the ${r.hotT.toFixed(0)} °C pocket within 3 m`:''}.`);
+  } else if(r.alert==='fatigued'){
+    items.push(`<b>Supervisor:</b> stop the task now for a rest and water break in a cool area (at least 15 min).${r.hold?' Recovery not yet confirmed, so keep the worker resting.':''}`, cause,
+      band.regime ? `On return: ${band.regime.cycle} (est. WBGT ${w.toFixed(1)} °C, ${band.band} band for ${r.load} work).` : envLine, water);
+  } else {
+    items.push(`<b>Escalate to the Occupational Health Centre now:</b> remove the worker from heat exposure, cool them and observe. Return only after medical review.${r.hold?' Heart rate has just dipped, but recovery is not yet confirmed.':''}`, cause,
+      band.regime ? `Before any return: ${band.regime.cycle} at most (est. WBGT ${w.toFixed(1)} °C, ${band.band} band).` : `Do not return to this spot today. ${envLine}`);
+  }
+  return '<ul>'+items.map(t=>`<li>${t}</li>`).join('')+'</ul>';
+}
+
+/* ---------- panels ---------- */
+function updatePanels(){
+  const D=DATA, ts=P.ts, r=ts[step], ceil=P.ceil, T=TIER[r.alert];
+  // risk card
+  const card=$('riskcard');
+  card.style.background=`linear-gradient(180deg, var(${T.bg}), var(--panel) 70%)`; card.style.borderColor=`var(${T.fill})`;
+  $('ticon').textContent=T.icon; $('ticon').style.background=`var(${T.fill})`;
+  $('risktext').textContent = T.label + (r.hold ? ' (held)' : '');
+  $('risktext').style.color = `var(${T.ink})`;
+  $('worker-id').textContent = `${D.worker.worker_id} · age ${D.worker.age} · ${D.worker.exposure_group} · seed ${D.seed}`;
+  const sub = r.alert==='safe' ? `Heart rate is ${(ceil-r.hr).toFixed(0)} bpm below this worker's personal ceiling.`
+            : r.hold ? `Heart rate is back below the ceiling, but recovery is not yet confirmed (needs 2 readings below it).`
+            : r.alert==='fatigued' ? `Heart rate has reached the personal ceiling (${r.hr.toFixed(0)} ≥ ${ceil} bpm).`
+            : `Heart rate has been at or above the ceiling for 2+ consecutive readings (≥ 30 min).`;
+  $('risksub').textContent = sub + ` Primary driver: ${DRIVER[r.driver]}.`;
+  const why=whyText();
+  $('why-h').textContent=why.head; $('whytext').textContent=why.text;
+  if(why.fresh && lastRenderedStep!==step){ const el=$('why'); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+  $('v-hrnow').textContent = r.hr.toFixed(0)+' bpm'; $('v-ceiling').textContent = ceil;
+  const lo=Math.floor((ceil-50)/10)*10, hi=Math.ceil((ceil+25)/10)*10;
+  $('ceilfill').style.width = clamp((r.hr-lo)/(hi-lo)*100,0,100)+'%'; $('ceilfill').style.background=`var(${T.fill})`;
+  $('ceilmark').style.left = `calc(${(ceil-lo)/(hi-lo)*100}% - 1px)`;
+  $('cs-lo').textContent=lo+' bpm'; $('cs-hi').textContent=hi+' bpm';
+  $('riskaction').innerHTML = recommendation(r);
+  $('skinmax').textContent = P.skinMax.toFixed(1);
+
+  // forecast strip
+  $('fc-strip').innerHTML = r.fc.map(f=>{
+    const pc=f.p*100, lvl = pc>=50?'High':pc>=20?'Elevated':'Low', col = pc>=50?'--crit':pc>=20?'--warn':'--safe', ic = pc>=50?'✖':pc>=20?'▲':'✓';
+    return `<div class="fc-cell"><div class="h">+${f.min} min</div><div class="v">${f.mu.toFixed(0)} <span style="font-size:11px;font-weight:600;color:var(--ink-dim)">± ${f.sg.toFixed(0)} bpm</span></div>
+      <div class="p"><span style="color:var(${col}-ink);font-weight:800">${ic}</span>${lvl} · ${fmtP(f.p)}</div>
+      <div class="pbar" aria-hidden="true"><div style="width:${Math.max(2,pc)}%;background:var(${col})"></div></div></div>`;
+  }).join('');
+  const fm=$('fc-msg');
+  if(r.hr>=ceil){ fm.innerHTML=`Heart rate is <b>at or above</b> the ${ceil} bpm ceiling now. The projection shows whether it is likely to stay there.`; fm.style.background='var(--crit-bg)'; }
+  else if(r.warn){ fm.innerHTML=`<b style="color:var(--warn-ink)">▲ Early warning:</b> crossing ${ceil} bpm is likely within 60 min (P = ${fmtP(r.P)})${r.dT>1?`. Main reason: a <b>${r.hotT.toFixed(0)} °C</b> hot pocket within 3 m (worker is at ${r.temp.toFixed(1)} °C)`:''}.`; fm.style.background='var(--warn-bg)'; }
+  else { fm.innerHTML=`<b style="color:var(--safe-ink)">✓</b> No crossing expected within 60 min (highest P = ${fmtP(r.P)}).`; fm.style.background='var(--safe-bg)'; }
+
+  // reactive vs predictive
+  const eps=P.episodes;
+  // the episode being warned about / in progress; before any warning, the first upcoming one
+  const ep = eps.filter(e=> (e.warnStart ?? e.cross) <= step).pop() || eps[0];
+  if(!ep){
+    $('rvp-conv').textContent='No alert'; $('rvp-conv-d').textContent=`Heart rate never reaches ${ceil} bpm this shift.`;
+    $('rvp-pred').textContent= P.unconfirmedWarn ? `${P.unconfirmedWarn} warning(s)` : 'No warnings';
+    $('rvp-pred-d').textContent= P.unconfirmedWarn ? 'Forecast warnings with no crossing within 60 min (false alarms).' : 'The forecast never expected a crossing, which was correct.';
+  } else {
+    const c=ts[ep.cross];
+    $('rvp-conv').textContent = 'Alert at '+fmtT(c.t);
+    $('rvp-conv-d').textContent = `Fires only once heart rate has reached ${ceil} bpm (${c.hr.toFixed(0)} bpm).`;
+    if(ep.atStart){ $('rvp-pred').textContent='No lead possible'; $('rvp-pred-d').textContent='Heart rate is above the ceiling at the very first reading, so there is no earlier data to forecast from.'; }
+    else if(ep.warnStart===null){ $('rvp-pred').textContent='No advance warning'; $('rvp-pred-d').textContent=`Heart rate jumped ${(c.hr-ts[ep.cross-1].hr).toFixed(0)} bpm in a single reading with no build-up beforehand. The previous reading's forecast gave only ${fmtP(ts[ep.cross-1].P)}, below the 50% warning threshold.`; }
+    else { $('rvp-pred').textContent=`Warned at ${fmtT(ts[ep.warnStart].t)}`; $('rvp-pred-d').innerHTML=`<b style="color:var(--warn-ink)">${ep.lead} min earlier</b>. P(crossing within 60 min) reached ${fmtP(ts[ep.warnStart].P)}.`; }
+  }
+  $('episodes').innerHTML = eps.length
+    ? 'Crossings this shift (click to jump): ' + eps.map(e=>`<button type="button" data-i="${e.warnStart??e.cross}">${fmtT(ts[e.cross].t)} · ${e.atStart?'at start':e.warnStart===null?'no lead':'warned '+e.lead+' min ahead'}</button>`).join('') +
+      (P.unconfirmedWarn? `<br>Warnings not followed by a crossing within 60 min: ${P.unconfirmedWarn} reading(s).` : '')
+    : '';
+
+  // attribution
+  const keys=['heat','exertion','fatigue'], labels={heat:'Heat',exertion:'Exertion',fatigue:'Fatigue'};
+  $('attr').innerHTML = keys.map(k=>`<div class="attr-row${k===r.driver?' top':''}"><span class="lab">${k===r.driver?'▶ ':''}${labels[k]}</span>
+      <div class="attr-bar" role="img" aria-label="${labels[k]} ${(r.attr[k]*100).toFixed(0)} percent"><div style="width:${(r.attr[k]*100).toFixed(1)}%"></div></div>
+      <span class="pct">${(r.attr[k]*100).toFixed(0)}%</span></div>`).join('');
+
+  // vitals
+  $('v-hr').textContent=r.hr.toFixed(0)+' bpm'; $('v-hr-s').textContent=`ceiling ${ceil} · ${r.hr>=ceil?'at/above':(ceil-r.hr).toFixed(0)+' below'}`;
+  $('v-hrv').textContent=r.hrv.toFixed(0)+' ms';
+  $('v-skin').textContent=r.skin.toFixed(1)+' °C';
+  $('v-spo2').textContent=r.spo2.toFixed(1)+' %';
+  $('v-temp').textContent=r.temp.toFixed(1)+' °C';
+  $('v-rh').textContent=r.rh.toFixed(0)+' %';
+  $('v-wbgt').textContent=r.wbgt.toFixed(1)+' °C';
+  $('v-load').textContent=r.load; $('v-load-s').textContent=`effort index ${r.exertion.toFixed(2)}`;
+
+  // personal baseline: current HR marker + strain now
+  const bs=$('base-scale'), sLo=Math.min(ceil,PRESET_HR,P.earlyHR)-15, sHi=Math.max(ceil,PRESET_HR)+15, pos=v=>clamp((v-sLo)/(sHi-sLo)*100,0,100);
+  bs.innerHTML = `<div class="track"></div>
+    <div class="mk personal" style="left:${pos(ceil)}%"><span>personal ${ceil}</span></div>
+    <div class="mk preset" style="left:${pos(PRESET_HR)}%"><span>preset ${PRESET_HR}</span></div>
+    <div class="hrdot" style="left:${pos(r.hr)}%" title="Heart rate now"><span></span></div>`;
+  const sn=$('strain-now'); if(sn) sn.innerHTML = strainRow('Now ('+fmtT(r.t)+')', r.acute, r.chronic);
+
+  // timeline cursor + label
+  $('tlabel').textContent = fmtT(r.t) + ' / ' + fmtT(ts[ts.length-1].t);
+  $('scrub').setAttribute('aria-valuetext', `${fmtT(r.t)}, ${T.label}`);
+  placeCursor();
+}
+function strainRow(label, acute, chronic){
+  return `<div class="stack-row"><span>${label}</span><div class="stack" aria-label="acute ${acute.toFixed(1)}, chronic ${chronic.toFixed(1)}">
+    <div class="a" style="width:${acute*10}%"></div><div class="c" style="width:${chronic*10}%"></div></div><span class="r">${(acute+chronic).toFixed(1)}/10</span></div>`;
+}
+function buildCaseStatic(){
+  const D=DATA, ts=P.ts, ceil=P.ceil, w=D.worker;
+  // previous shifts
+  $('bars').innerHTML = w.previous_shifts.map(d=>`<div class="bar${d.hours_worked>10?' long':''}" style="height:${Math.min(64,d.hours_worked/14*64)}px" title="${d.days_ago} days ago: ${d.hours_worked} h, then ${d.rest_gap_hours_before_next} h rest"><span>${d.hours_worked}h</span></div>`).join('');
+  $('daylabels').innerHTML = w.previous_shifts.map(d=>`<div>−${d.days_ago}d</div>`).join('');
+  $('fatiguebadge').textContent = 'fatigue debt '+w.fatigue_debt_score+'/10';
+  // baseline facts
+  const diff = P.abovePersonal - P.abovePreset;
+  const verdict = P.abovePersonal===P.abovePreset ? 'Same count either way for this worker.'
+    : diff>0 ? `The preset would <b>miss ${diff}</b> at-risk reading${diff>1?'s':''} for this ${w.age}-year-old.`
+             : `The preset would raise <b>${-diff} unnecessary</b> alert${-diff>1?'s':''} for this ${w.age}-year-old.`;
+  $('base-kv').innerHTML = `
+    <span>Personal ceiling (180 − ${w.age})</span><span class="r" style="color:var(--crit-ink)">${ceil} bpm</span>
+    <span>Population preset (illustrative, 180 − 40)</span><span class="r">${PRESET_HR} bpm</span>
+    <span>Working baseline (median HR, first hour)</span><span class="r">${P.earlyHR.toFixed(0)} bpm · ${ceil-P.earlyHR>=0 ? (ceil-P.earlyHR).toFixed(0)+' bpm headroom' : (P.earlyHR-ceil).toFixed(0)+' bpm over ceiling'}</span>
+    <span>Readings at or above: personal vs preset</span><span class="r">${P.abovePersonal} vs ${P.abovePreset}</span>
+    <span style="grid-column:1/-1;color:var(--ink-dim)">${verdict}</span>`;
+  const r0=ts[0];
+  $('strain-start').innerHTML = strainRow('Rested worker', r0.acute, 0) + strainRow('This worker, 0h', r0.acute, r0.chronic) + `<div id="strain-now"></div>` +
+    `<div class="chart-legend" style="margin-top:2px"><span><i class="sw" style="background:var(--accent)"></i>acute (this shift)</span><span><i class="sw" style="background:color-mix(in srgb, var(--warn) 85%, var(--panel))"></i>chronic carry-over</span></div>` +
+    `<p class="note small">Debt ${w.fatigue_debt_score}/10 → starting chronic strain ${r0.chronic.toFixed(1)}/10 (≈ 0.59 × debt), fading about 2% per 15 min. Same shift, same heat: this worker starts ${r0.chronic.toFixed(1)} points higher than a rested one.</p>`;
+  // case notes (hysteresis / labels)
+  const fmtL = i=>fmtT(ts[i].t);
+  let note='';
+  if(currentCase==='safe') note = `Heart rate stays ${Math.round(ceil-Math.max(...ts.map(r=>r.hr)))}–${Math.round(ceil-Math.min(...ts.map(r=>r.hr)))} bpm under the ${ceil} bpm ceiling all shift, and the forecast never expects a crossing.`;
+  if(currentCase==='fatigued'){ const f=ts.findIndex(r=>r.tier==='fatigued');
+    note = `One reading (${fmtL(f)}) reaches the ${ceil} bpm ceiling during a heat spike (${ts[f].temp.toFixed(1)} °C). The alert holds for 15 min and clears after two readings below the ceiling. It is never sustained, so it never escalates to critical.`; }
+  if(currentCase==='critical'){
+    const clears = ts.map((r,i)=> i>0 && r.alert==='safe' && ts[i-1].alert!=='safe' ? i : -1).filter(i=>i>=0);
+    note = `The shift starts at the ceiling, and the alert clears at ${clears.map(fmtL).join(' and ')}. These clears are real exposure changes, not flicker: the worker moved into a cooler zone (~32 °C), and heart rate dropped below the ${ceil} bpm ceiling. One-reading dips are absorbed by the 30-min recovery hold, and the forecast keeps flagging risk while a 44–48 °C hot pocket is within 3 m.`; }
+  $('case-note').textContent = note;
+  $('chip-seed').textContent = 'seed '+D.seed;
+}
+
+/* ---------- render / navigation ---------- */
+function render(){
+  drawFloor(); renderChart(); updatePanels();
+  $('scrub').value = step; lastRenderedStep = step;
+}
+function seek(i){ step = clamp(i,0,P.ts.length-1); render(); }
+function loadCase(name){
+  pause();
+  currentCase=name; DATA=CASES[name]; P=prepare(DATA); step=0; lastRenderedStep=-1;
+  $('scrub').max = P.ts.length-1;
+  ['safe','fatigued','critical'].forEach(k=> $('sel-'+k).setAttribute('aria-pressed', String(k===name)));
+  sizeCanvas(); buildTimeline(); buildCaseStatic(); render();
+}
+function setMode(m){
+  mode=m; fieldCache=null;
+  $('btn-temp').setAttribute('aria-pressed', String(m==='temp')); $('btn-rh').setAttribute('aria-pressed', String(m==='rh'));
+  buildScaleLegend(); drawFloor();
+}
+function tick(){ if(step>=P.ts.length-1){ pause(); return; } step++; render(); }
+function play(){
+  if(step>=P.ts.length-1) step=0;   // restart cleanly from the end
+  playing=true; $('playbtn').textContent='❚❚'; $('playbtn').setAttribute('aria-label','Pause');
+  clearInterval(timer); render(); timer=setInterval(tick, 700/speed);
+}
+function pause(){ playing=false; clearInterval(timer); timer=null; $('playbtn').textContent='▶'; $('playbtn').setAttribute('aria-label','Play'); }
+
+['safe','fatigued','critical'].forEach(k=> $('sel-'+k).onclick=()=>loadCase(k));
+$('btn-temp').onclick=()=>setMode('temp'); $('btn-rh').onclick=()=>setMode('rh');
+$('playbtn').onclick=()=> playing? pause() : play();
+$('restartbtn').onclick=()=>{ pause(); seek(0); };
+$('backbtn').onclick=()=>{ pause(); seek(step-1); };
+$('fwdbtn').onclick=()=>{ pause(); seek(step+1); };
+$('scrub').oninput=e=>{ pause(); seek(parseInt(e.target.value,10)); };
+$('speed').onchange=e=>{ speed=parseFloat(e.target.value); if(playing){ clearInterval(timer); timer=setInterval(tick, 700/speed); } };
+$('episodes').addEventListener('click', ev=>{ const b=ev.target.closest('[data-i]'); if(b){ pause(); seek(+b.dataset.i); } });
+document.addEventListener('keydown', e=>{
+  const tag=(e.target.tagName||'').toLowerCase();
+  if(['input','select','textarea'].includes(tag) || e.altKey || e.ctrlKey || e.metaKey) return;
+  if(e.key===' ' && ['button','summary'].includes(tag)) return;   // let Space click the focused button
+  if(e.key===' '){ e.preventDefault(); playing? pause() : play(); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); pause(); seek(step+1); }
+  else if(e.key==='ArrowLeft'){ e.preventDefault(); pause(); seek(step-1); }
+  else if(e.key==='Home'){ e.preventDefault(); pause(); seek(0); }
+  else if(e.key==='End'){ e.preventDefault(); pause(); seek(P.ts.length-1); }
+});
+$('data-chip').onclick=()=>{ const a=$('about'); a.open=true; a.scrollIntoView({behavior:'smooth', block:'start'}); a.querySelector('summary').focus({preventScroll:true}); };
+
+/* theme toggle: auto → light → dark */
+const THEMES=['auto','light','dark'];
+function applyTheme(t){
+  if(t==='auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme=t;
+  $('theme-btn').textContent = {auto:'◐ Auto', light:'☀ Light', dark:'☾ Dark'}[t];
+  $('theme-btn').setAttribute('aria-label','Colour theme: '+({auto:'automatic',light:'light',dark:'dark'}[t])+'. Click to change.');
+  try{ localStorage.setItem('frd-theme', t); }catch(e){}
+  if(P) render();
+}
+$('theme-btn').onclick=()=>{ const cur=document.documentElement.dataset.theme||'auto'; applyTheme(THEMES[(THEMES.indexOf(cur)+1)%3]); };
+window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', ()=>{ if(P) render(); });
+
+/* resize: rebuild canvas bitmap + chart */
+let rzT=null;
+const ro=new ResizeObserver(()=>{ clearTimeout(rzT); rzT=setTimeout(()=>{ if(!P) return; sizeCanvas(); render(); }, 60); });
+ro.observe($('canvas-wrap')); ro.observe($('chart-wrap'));
+
+/* init */
+$('seed-list').textContent = Object.values(CASES).map(c=>c.seed).join(', ');
+['safe','fatigued','critical'].forEach(k=>{
+  const p=prepare(CASES[k]);
+  $('cnt-'+k).textContent = `${p.ts.length} readings · rule: ${p.counts.fatigued} fatigued, ${p.counts.critical} critical`;
+});
+let savedTheme='auto'; try{ savedTheme=localStorage.getItem('frd-theme')||'auto'; }catch(e){}
+applyTheme(THEMES.includes(savedTheme)?savedTheme:'auto');
+buildScaleLegend();
+loadCase('safe');
+</script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+FATIGUE & HEAT RISK DEMO v5: TRAINED MODELS, END TO END
+
+Everything from v4 is kept. The stand-ins for the forecast and the cause model
+are replaced with trained models, and the page can now generate new shifts.
+
+
+WHAT'S NEW
+
+1. Built-in generator ("New shift" card)
+   Type a seed (or press the dice) and the page generates a full shift: floor
+   layout, walls, heat and humidity maps, the worker's walk, vitals and 6-shift
+   history. Same seed, same shift. The vital-sign equations were fitted to the
+   three original shifts:
+     acute   = 0.85 x previous acute + 0.444 x exertion + 0.045 x (air - ambient)
+     chronic = 0.5876 x fatigue debt x 0.98 per reading
+     HR      = worker offset + 1.76 x air temp + 42 x exertion + 3.8 x strain + noise (SD 3.1)
+   Cases 1-3 are still the original generator's shifts, unedited.
+
+2. Forecast: trained TCN (replaces the stand-in)
+   Temporal convolutional network, 3 causal dilated layers (2 h of history),
+   plus age, ceiling, fatigue debt and time in shift. Predicts heart rate at
+   +15/+30/+60 min with an uncertainty band, and P(reaching the ceiling within
+   60 min). Warning threshold 28%, tuned on validation shifts.
+   The early-warning message reruns the TCN without the nearby-heat inputs to
+   say how much a hot pocket adds (e.g. "raises this from 41% to 95%").
+
+3. Cause: SHAP on a trained model (replaces the stand-in)
+   Gradient-boosted trees (150 trees, depth 4) predict heart rate from heat
+   (air temp, RH), exertion and fatigue (acute + chronic strain). Exact Shapley
+   values over these 3 groups against 64 typical readings. The panel now shows
+   bpm above or below a typical reading, e.g. "Exertion +3.2 bpm".
+
+4. "Trained models: held-out results" panel
+   Data sizes, forecast error, warning metrics vs baselines, cause-model
+   accuracy and limits.
+
+5. Recommendation text is still a template, now labelled as such (the LLM
+   layer is not bundled in an offline page).
+
+
+RESULTS (600 unseen test shifts, 21,602 readings)
+
+Heart-rate forecast, mean absolute error (bpm)
+                 +15 min   +30 min   +60 min
+  TCN              4.9       5.9       7.0
+  Persistence      5.5       6.8       8.3
+  Inside +/-1 sigma band: 71% at each horizon (target 68%)
+
+Early warning, crossing the ceiling within 60 min (916 test crossings)
+                       AUC   Precision  Recall  Warned ahead  Median lead
+  TCN (P >= 28%)       0.91     55%      76%        89%          30 min
+  v4 stand-in          0.87     61%      44%        60%          15 min
+  Conventional alarm    -        -        0%         0%           0 min
+
+Cause model: HR error 4.3 bpm, R2 0.88. Top SHAP cause matches the original
+generator's driver label on 90 of 101 readings in Cases 1-3 (not trained on
+those labels).
+
+Original shifts
+  Case 1: no warnings, correct.
+  Case 2: the 1h30 crossing is a one-reading jump; P was 16% before it, so no
+          advance warning.
+  Case 3: warned 15, 60 and 75 min before the three crossings after the first
+          reading; 10 warning readings not followed by a crossing.
+  Seed 7004 (default "New shift"): warned 60 min ahead, no false warnings.
+  Seed 7155: warned 90 and 45 min ahead of two crossings.
+
+
+THINGS TO CHECK BEFORE PRESENTING
+
+- All results are on synthetic data whose equations were fitted to three
+  shifts. Present them as "the pipeline works end to end", not field accuracy.
+- About 45% of warning readings are not followed by a crossing. The threshold
+  favours catching crossings; raise it if false alarms matter more.
+- The deck's slide 3 says "LSTM/TCN". The trained model is a TCN.
+- Recommendation wording is a rule-based template, not an LLM.
+- The 140 bpm preset and WBGT-without-radiant caveats from v4 still apply.
+
+
+REPRODUCING (pipeline_code.zip)
+
+  node dump.js 1 4000 data/train   (and 4001-4600 val, 5001-5600 test)
+  python3 train_tcn.py              (NumPy TCN, gradient-checked)
+  python3 train_cause.py            (scikit-learn GBM)
+  node evaluate.js                  (uses the same inference code as the page)
+  python3 build.py                  (bundles everything into the HTML)
